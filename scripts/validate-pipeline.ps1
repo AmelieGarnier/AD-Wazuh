@@ -38,6 +38,23 @@ $conf = "C:\Program Files (x86)\ossec-agent\ossec.conf"
 $hasSysmon = (Test-Path $conf) -and (Select-String -Path $conf -Pattern "Microsoft-Windows-Sysmon/Operational" -Quiet)
 Check "ossec.conf collecte le channel Sysmon" $hasSysmon
 
+# 6. ossec.conf collecte AUSSI le canal System (7045 -> regle 100161, cf. RUNBOOK §7.4)
+$hasSystem = (Test-Path $conf) -and (Select-String -Path $conf -Pattern "<location>System</location>" -Quiet)
+Check "ossec.conf collecte le channel System (7045)" $hasSystem
+
+# 7. Config Sysmon COMPLETE (piege recurrent : une config partielle ecrase les autres EID).
+#    On dumpe la config active et on verifie qu'elle couvre a la fois LSASS (EID 10) et les
+#    cles Run (EID 13) - les deux ont derive en cours de validation.
+$svc = Get-CimInstance Win32_Service -Filter "Name='Sysmon64'" -ErrorAction SilentlyContinue
+if ($svc) {
+    $sysmonExe = $svc.PathName.Trim('"')
+    $dump = & $sysmonExe -c 2>$null | Out-String
+    Check "Config Sysmon surveille LSASS (ProcessAccess EID 10)" ($dump -match '(?i)lsass')
+    Check "Config Sysmon surveille les cles Run (RegistryEvent EID 13)" ($dump -match '(?i)CurrentVersion\\Run')
+} else {
+    Check "Binaire Sysmon64 localisable pour dump config" $false
+}
+
 Write-Host ""
 if ($ok) { Write-Host "RESULTAT : endpoint pret. Verifier cote serveur : agent_control -l" -ForegroundColor Green }
 else     { Write-Host "RESULTAT : au moins un point en echec, voir RUNBOOK section 9 (depannage)." -ForegroundColor Red }
