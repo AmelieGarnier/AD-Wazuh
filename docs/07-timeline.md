@@ -43,6 +43,7 @@ de fuseau entre les VM.
 | 9 | Persistence — clé Run | 100171 | **100171** (custom, via `if_sid 92300`) | 01/09 22:02:40 | 01/09 22:02:41 | ~1 s | 8 | ✅ validé — cause réelle : la native `92300` (clé Run, T1547.001) est **niveau 0** (silencieuse) et « gagnait » la branche `sysmon_event_13`, éteignant l'alerte. Fix : chaîner `100171` sur `if_sid 92300` pour **réhausser** la native à niveau 8 (§7.5). Même finding que natif-vs-custom (§5.4). |
 | 10 | **Corrélation DCSync→persist** | 100202 | **100202** | 10/08 22:2x–22:33 | 10/08 22:33:38 | fenêtre <10 min | 15 | ✅ **pièce maîtresse** |
 | 10b | **Corrélation recon→Kerberoasting** | 100200 | **100200** | 03/09 21:49:45 | 03/09 21:49:50 | fenêtre <5 min | 14 | ✅ validé — a nécessité `svc_sql` RC4-capable (`msDS-SupportedEncryptionTypes=4`, sinon AES `0x12` et pas de `100130`, §7.2). Escalade composite : `100130` promu en `100200`. |
+| 10c | **Corrélation Kerberoasting→latéral** | 100201 | **100201** | 03/09 22:23:14 | 03/09 22:28:00 | fenêtre <10 min | 14 | ✅ validé — finding : `if_matched_sid 100130` ne compte que le `100130` qui a émis SA propre alerte (un `100130` escaladé en `100200` n'est pas vu). Il faut un `100130` **standalone** (Kerberoasting sans recon avant) + `4769` frais (`klist purge`), §8.2. |
 
 ## Synthèse (à affiner avec plus de mesures)
 

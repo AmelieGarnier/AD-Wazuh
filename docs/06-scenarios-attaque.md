@@ -118,6 +118,8 @@ Résultats de la campagne de validation (détail : RUNBOOK §5.4/§5.5/§7, `doc
 | Persistence tâche planifiée | règle custom `100170` (audit 4698 activé) | ✅ validé |
 | Persistence clé Run | règle custom `100171` via `if_sid 92300` | ✅ validé — réhausse la native `92300` (niveau 0) |
 | **Corrélation DCSync→persistence** | règle custom `100202`, niveau 15 | ✅ **pièce maîtresse** |
+| **Corrélation recon→Kerberoasting** | règle custom `100200`, niveau 14 | ✅ validé |
+| **Corrélation Kerberoasting→mouvement latéral** | règle custom `100201`, niveau 14 | ✅ validé (finding `if_matched_sid`, §8.2) |
 | Mouvements latéraux (Pass-the-Hash) | règle custom `100160` (logon NTLM par IP) | ✅ validé — PsExec→DC bloqué, contourné ; fix champ `targetUserName` (§7.4) |
 | Mouvements latéraux (service PsExec) | règle custom `100161` via `if_sid 61138` | ✅ validé — `7045` canal System, réhausse la native `61138` filtrée sur services PsExec (§7.4) |
 | Accès LSASS | règle custom `100110` (masque `0x1FFFFF`) | ✅ validé — défense en profondeur levée + config Sysmon ProcessAccess lsass (§5.5) |

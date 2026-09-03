@@ -131,6 +131,8 @@ Détail, corrélation, durcissement et mapping ATT&CK dans
 | Kerberoasting | `100130` (custom) | ✅ validé |
 | DCSync | `100140` (custom) | ✅ validé (compte à faible privilège) |
 | **Corrélation DCSync→persistence** | `100202` (custom) | ✅ **validé — pièce maîtresse** |
+| **Corrélation recon→Kerberoasting** | `100200` (custom) | ✅ validé (niveau 14) |
+| **Corrélation Kerberoasting→latéral** | `100201` (custom) | ✅ validé (niveau 14) |
 | Persistence (tâche planifiée) | `100170` (custom) | ✅ validé |
 | Persistence (clé Run) | `100171` (custom, via `if_sid 92300`) | ✅ validé — réhausse la native `92300` (niveau 0) |
 | Ajout à Domain Admins | `60159` (**native**) | ✅ détecté par le natif |

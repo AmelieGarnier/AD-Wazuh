@@ -19,6 +19,7 @@ simple (`01-...png`, `02-...png`).
 | `10-alerte-dcsync.png` | Alerte 100140, `subjectUserName: test-dcsync`, GUID de réplication | Section 7.3 |
 | `11-correlation-100202.png` | **Pièce maîtresse** : alerte 100202 (DCSync→persistence), niveau 15, double MITRE T1003.006+T1098 | Section 8.2 |
 | `11b-correlation-100200.png` | Alerte 100200 (recon→Kerberoasting), niveau 14, double MITRE T1087+T1558.003 | Section 8.2 |
+| `11c-correlation-100201.png` | Alerte 100201 (Kerberoasting→mouvement latéral), niveau 14, double MITRE T1558.003+T1550.002 | Section 8.2 |
 | `12-defender-lsass-block.png` | Notification « Menaces détectées » + erreur `procdump` — Defender bloque le dump LSASS (défense en profondeur) | Section 5.5 |
 | `13-alerte-60159-groupe.png` | Alerte native 60159 « Domain Admins Group Changed », `targetSid …-512`, membre `test-dcsync` | Section 5.4 / 7.5 |
 | `13b-alerte-100171-clerun.png` | Alerte 100171 (clé Run) niveau 8, `targetObject …\CurrentVersion\Run\…`, T1547.001 — custom réhaussant la native 92300 | Section 7.5 |
