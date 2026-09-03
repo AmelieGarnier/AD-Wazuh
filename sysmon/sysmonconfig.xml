@@ -1,0 +1,56 @@
+<!--
+  Configuration Sysmon - AD Detection Lab (V1)
+
+  Ce fichier est un POINT DE DEPART minimal et lisible pour le lab. En pratique, on part de
+  la config durcie et bien commentee de SwiftOnSecurity, plus complete, et on l'ajuste :
+
+    Invoke-WebRequest `
+      -Uri "https://raw.githubusercontent.com/SwiftOnSecurity/sysmon-config/master/sysmonconfig-export.xml" `
+      -OutFile sysmonconfig.xml
+
+  Installation :  .\Sysmon64.exe -accepteula -i sysmonconfig.xml
+  Mise a jour   :  .\Sysmon64.exe -c sysmonconfig.xml
+
+  IMPORTANT : aligner l'attribut schemaversion ci-dessous sur la version supportee par le
+  binaire (affichee par  .\Sysmon64.exe -? config ) pour eviter l'erreur "schema mismatch".
+
+  La config ci-dessous capte l'essentiel pour les cas d'usage du lab :
+    EID 1 (ProcessCreate), 3 (NetworkConnect), 8 (CreateRemoteThread),
+    EID 10 (ProcessAccess vers LSASS), 11 (FileCreate), 12/13 (Registry), 22 (DNS).
+-->
+<Sysmon schemaversion="4.90">
+  <HashAlgorithms>SHA256</HashAlgorithms>
+  <EventFiltering>
+
+    <!-- EID 1 : creation de processus (on log tout, on affinera le bruit ensuite) -->
+    <ProcessCreate onmatch="exclude"></ProcessCreate>
+
+    <!-- EID 3 : connexions reseau -->
+    <NetworkConnect onmatch="exclude"></NetworkConnect>
+
+    <!-- EID 8 : CreateRemoteThread (injection) -->
+    <CreateRemoteThread onmatch="exclude"></CreateRemoteThread>
+
+    <!-- EID 10 : ProcessAccess - on cible LSASS (detection dump credentials) -->
+    <ProcessAccess onmatch="include">
+      <TargetImage condition="image">lsass.exe</TargetImage>
+    </ProcessAccess>
+
+    <!-- EID 11 : creation de fichiers dans des repertoires sensibles/temporaires -->
+    <FileCreate onmatch="include">
+      <TargetFilename condition="contains">\Temp\</TargetFilename>
+      <TargetFilename condition="contains">\Downloads\</TargetFilename>
+      <TargetFilename condition="end with">.ps1</TargetFilename>
+    </FileCreate>
+
+    <!-- EID 12/13 : cles de registre de persistance courantes -->
+    <RegistryEvent onmatch="include">
+      <TargetObject condition="contains">\CurrentVersion\Run</TargetObject>
+      <TargetObject condition="contains">\Services\</TargetObject>
+    </RegistryEvent>
+
+    <!-- EID 22 : requetes DNS -->
+    <DnsQuery onmatch="exclude"></DnsQuery>
+
+  </EventFiltering>
+</Sysmon>

@@ -1,0 +1,25 @@
+<!--
+  Extrait a coller dans C:\Program Files (x86)\ossec-agent\ossec.conf sur WIN-CLIENT
+  (et sur SRV-AG en V2), a l'interieur de la balise racine <ossec_config> ... </ossec_config>.
+  Puis : Restart-Service WazuhSvc
+
+  Fait remonter :
+   - le journal Sysmon (telemetrie endpoint : process, reseau, LSASS, DNS...)
+   - le journal Security (necessaire des la V2 pour les detections AD : 4662/4768/4769/4728)
+   - le journal System (utile pour l'installation/suppression de services)
+-->
+
+<localfile>
+  <location>Microsoft-Windows-Sysmon/Operational</location>
+  <log_format>eventchannel</log_format>
+</localfile>
+
+<localfile>
+  <location>Security</location>
+  <log_format>eventchannel</log_format>
+</localfile>
+
+<localfile>
+  <location>System</location>
+  <log_format>eventchannel</log_format>
+</localfile>
