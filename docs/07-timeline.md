@@ -45,6 +45,7 @@ de fuseau entre les VM.
 | 10b | **Corrélation recon→Kerberoasting** | 100200 | **100200** | 03/09 21:49:45 | 03/09 21:49:50 | fenêtre <5 min | 14 | ✅ validé — a nécessité `svc_sql` RC4-capable (`msDS-SupportedEncryptionTypes=4`, sinon AES `0x12` et pas de `100130`, §7.2). Escalade composite : `100130` promu en `100200`. |
 | 10c | **Corrélation Kerberoasting→latéral** | 100201 | **100201** | 03/09 22:23:14 | 03/09 22:28:00 | fenêtre <10 min | 14 | ✅ validé — finding : `if_matched_sid 100130` ne compte que le `100130` qui a émis SA propre alerte (un `100130` escaladé en `100200` n'est pas vu). Il faut un `100130` **standalone** (Kerberoasting sans recon avant) + `4769` frais (`klist purge`), §8.2. |
 | 11 | Bruteforce / password spraying | — (natif) | **60204** (native) | 04/09 23:20:2x | 04/09 23:20:25 | qques s | 10 | ✅ validé — T1110 couvert par le natif « Multiple Windows Logon Failures » (8 échecs `4625` → `60204`). Pas de custom (redondant), §7.8. Prérequis : audit d'échec *Logon*. |
+| 12 | AS-REP Roasting | 100131 | **100131** (custom) | 04/09 23:36:5x | 04/09 23:36:58 | qques s | 12 | ✅ validé — `4768` `preAuthType=0` (compte `svc_asrep` en `DONT_REQ_PREAUTH`). Pas d'équivalent natif → vraie règle custom neuve (T1558.004), §7.8. |
 
 ## Synthèse (à affiner avec plus de mesures)
 

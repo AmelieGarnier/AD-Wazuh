@@ -85,6 +85,19 @@
     <mitre><id>T1558.003</id></mitre>
   </rule>
 
+  <!-- 100131 - AS-REP Roasting : TGT demande sans pre-authentification (T1558.004) - Security 4768
+       Signature : un compte avec "Do not require Kerberos preauthentication" (DONT_REQ_PREAUTH)
+       produit un 4768 avec preAuthType=0 (pas de PA-ENC-TIMESTAMP), ce qui rend l'AS-REP
+       crackable hors-ligne. Pas d'equivalent natif cible -> vraie valeur ajoutee custom. -->
+  <rule id="100131" level="12">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4768$</field>
+    <field name="win.eventdata.preAuthType">^0$</field>
+    <options>no_full_log</options>
+    <description>AD: possible AS-REP Roasting - TGT demande sans pre-authentification</description>
+    <mitre><id>T1558.004</id></mitre>
+  </rule>
+
   <!-- 100140 - DCSync : requete de replication depuis un compte non-machine (T1003.006) - Security 4662 -->
   <rule id="100140" level="15">
     <if_sid>60103</if_sid>

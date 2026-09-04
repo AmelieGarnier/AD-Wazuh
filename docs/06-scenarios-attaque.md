@@ -113,6 +113,7 @@ Résultats de la campagne de validation (détail : RUNBOOK §5.4/§5.5/§7, `doc
 |----------|------------------|--------|
 | Reconnaissance AD | règle custom `100120` | ✅ validé |
 | Kerberoasting | règle custom `100130` (RC4 `0x17` sur `svc_sql`) | ✅ validé |
+| AS-REP Roasting | règle custom `100131` (`4768` `preAuthType=0`) | ✅ validé — pas d'équivalent natif (§7.8) |
 | DCSync | règle custom `100140` (compte `test-dcsync`, GUID réplication) | ✅ validé |
 | Ajout à Domain Admins | règle **native** `60159` (par SID `…-512`) | ✅ via native |
 | Persistence tâche planifiée | règle custom `100170` (audit 4698 activé) | ✅ validé |

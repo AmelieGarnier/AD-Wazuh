@@ -129,6 +129,7 @@ Détail, corrélation, durcissement et mapping ATT&CK dans
 |-----------|------------------|--------|
 | Reconnaissance AD | `100120` (custom) | ✅ validé |
 | Kerberoasting | `100130` (custom) | ✅ validé |
+| AS-REP Roasting | `100131` (custom) | ✅ validé (T1558.004, `preAuthType=0`) |
 | DCSync | `100140` (custom) | ✅ validé (compte à faible privilège) |
 | **Corrélation DCSync→persistence** | `100202` (custom) | ✅ **validé — pièce maîtresse** |
 | **Corrélation recon→Kerberoasting** | `100200` (custom) | ✅ validé (niveau 14) |
