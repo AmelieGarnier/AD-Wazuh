@@ -29,10 +29,14 @@ $subcats = [ordered]@{
     "Other Object Access Events (4698)"  = "{0CCE9227-69AE-11D9-BED3-505054503030}"
 }
 foreach ($name in $subcats.Keys) {
-    $out = & auditpol /get /subcategory:"$($subcats[$name])" 2>$null
-    # "Success and Failure" (EN) ou "Succès et échec" (FR) : on teste la présence des deux mots-clés génériques
-    $enabled = ($out -match "Success" -and $out -match "Failure") -or ($out -match "Succès" -and $out -match "échec")
-    Check "audit '$name'" ([bool]$enabled)
+    $out = (& auditpol /get /subcategory:"$($subcats[$name])" 2>$null) | Out-String
+    # PIEGE DE LOCALE : sur un Windows FR, "succès" s'affiche "Réussite" (et non "Succès"),
+    # "échec" reste "Échec". Le prérequis de détection est l'audit en SUCCES (nos events sont
+    # des succès) : on teste donc la présence d'un mot-clé de succès, toutes langues confondues.
+    $success = $out -match '(?i)succ|ussite'          # Success / Succès / Réussite
+    $failure = $out -match '(?i)failure|[eé]chec'      # Failure / Échec
+    $detail = if ($success -and $failure) { "(succès+échec)" } elseif ($success) { "(succès)" } else { "(aucun audit)" }
+    Check "audit '$name'" ([bool]$success) $detail
 }
 
 # 2. svc_sql RC4-capable
