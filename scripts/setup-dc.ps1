@@ -48,8 +48,12 @@ try {
     $u = Get-ADUser $ServiceAccount -Properties "msDS-SupportedEncryptionTypes","servicePrincipalName" -ErrorAction Stop
     Set-ADUser $ServiceAccount -Replace @{"msDS-SupportedEncryptionTypes"=4}
     $spn = ($u.servicePrincipalName | Select-Object -First 1)
-    if (-not $spn) { Warn "$ServiceAccount n'a pas de SPN : le Kerberoasting n'aura pas de cible. Ajouter par ex. 'setspn -s MSSQLSvc/srv-ag.lab.local:1433 $ServiceAccount'." }
-    else { Ok "$ServiceAccount RC4 (msDS-SupportedEncryptionTypes=4), SPN=$spn" }
+    if (-not $spn) {
+        Warn "$ServiceAccount n'a pas de SPN : ajout de MSSQLSvc/srv-ag.lab.local:1433 (cible Kerberoasting)."
+        & setspn -s "MSSQLSvc/srv-ag.lab.local:1433" $ServiceAccount | Out-Null
+        $spn = "MSSQLSvc/srv-ag.lab.local:1433"
+    }
+    Ok "$ServiceAccount RC4 (msDS-SupportedEncryptionTypes=4), SPN=$spn"
 } catch {
     Warn "$ServiceAccount introuvable. Le créer d'abord (compte de service jetable) puis relancer."
 }
@@ -60,4 +64,18 @@ try {
 # + Set-Acl sur AD:\). Non automatisé ici pour éviter d'écraser une SACL existante par erreur.
 Warn "SACL d'audit 4662 : vérifier/mettre en place manuellement (RUNBOOK §7.6) si la recon (100120) ne remonte pas."
 
-Write-Host "`n=== setup-dc terminé. Vérifier avec .\healthcheck-dc.ps1 ===" -ForegroundColor Green
+# --- 4. Vérification finale intégrée (lecture seule) ------------------------------------------
+# PIEGE DE LOCALE : sur un Windows FR, le succès s'affiche "Réussite" (pas "Succès"). On teste
+# donc un motif tolérant, comme dans healthcheck-dc.ps1.
+Write-Host "`n=== Vérification ===" -ForegroundColor Cyan
+foreach ($name in $subcats.Keys) {
+    $o = auditpol /get /subcategory:"$($subcats[$name])" | Out-String
+    $s = [bool]($o -match '(?i)succ|ussite'); $f = [bool]($o -match '(?i)failure|[eé]chec')
+    "{0,-42} succes={1} echec={2}" -f $name, $s, $f
+}
+try {
+    $enc = (Get-ADUser $ServiceAccount -Properties "msDS-SupportedEncryptionTypes")."msDS-SupportedEncryptionTypes"
+    "$ServiceAccount : enctype=$enc (4=RC4 OK)"
+} catch {}
+
+Write-Host "`n=== setup-dc terminé (relançable sans risque). Vérif détaillée : .\healthcheck-dc.ps1 ===" -ForegroundColor Green
