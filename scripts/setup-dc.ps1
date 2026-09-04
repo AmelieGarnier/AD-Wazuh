@@ -70,7 +70,7 @@ Warn "SACL d'audit 4662 : vérifier/mettre en place manuellement (RUNBOOK §7.6)
 Write-Host "`n=== Vérification ===" -ForegroundColor Cyan
 foreach ($name in $subcats.Keys) {
     $o = auditpol /get /subcategory:"$($subcats[$name])" | Out-String
-    $s = [bool]($o -match '(?i)succ|ussite'); $f = [bool]($o -match '(?i)failure|[eé]chec')
+    $s = [bool]($o -match '(?i)succ|ussite'); $f = [bool]($o -match '(?i)failure|chec')
     "{0,-42} succes={1} echec={2}" -f $name, $s, $f
 }
 try {

@@ -34,7 +34,7 @@ foreach ($name in $subcats.Keys) {
     # "échec" reste "Échec". Le prérequis de détection est l'audit en SUCCES (nos events sont
     # des succès) : on teste donc la présence d'un mot-clé de succès, toutes langues confondues.
     $success = $out -match '(?i)succ|ussite'          # Success / Succès / Réussite
-    $failure = $out -match '(?i)failure|[eé]chec'      # Failure / Échec
+    $failure = $out -match '(?i)failure|chec'          # Failure / Échec / échec (motif sans accent, robuste à l'encodage)
     $detail = if ($success -and $failure) { "(succès+échec)" } elseif ($success) { "(succès)" } else { "(aucun audit)" }
     Check "audit '$name'" ([bool]$success) $detail
 }
