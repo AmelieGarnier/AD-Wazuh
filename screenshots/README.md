@@ -25,6 +25,7 @@ simple (`01-...png`, `02-...png`).
 | `13b-alerte-100171-clerun.png` | Alerte 100171 (clé Run) niveau 8, `targetObject …\CurrentVersion\Run\…`, T1547.001 — custom réhaussant la native 92300 | Section 7.5 |
 | `13c-alerte-100160-ntlm.png` | Alerte 100160 (mouvement latéral) niveau 8, `logonType 3`, `authenticationPackageName NTLM`, `targetUserName Administrateur`, T1550.002 | Section 7.4 |
 | `13d-alerte-100161-psexesvc.png` | Alerte 100161 (service PsExec) niveau 10, `serviceName PSEXESVC`, canal System, T1021.002 | Section 7.4 |
+| `14-alerte-60204-bruteforce.png` | Alerte native 60204 « Multiple Windows Logon Failures » niveau 10, agent SRV-AG, T1110 | Section 7.8 |
 | `14-securityevents-volumetrie.png` | Tableau de bord Security events (volumétrie des tests) | Section 8 (validation) |
 | `15-snapshot-etat-propre.png` | Interface snapshots « état propre instrumenté » | Section 16 (nettoyage) |
 

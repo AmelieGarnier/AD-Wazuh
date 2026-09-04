@@ -137,6 +137,7 @@ Détail, corrélation, durcissement et mapping ATT&CK dans
 | Persistence (clé Run) | `100171` (custom, via `if_sid 92300`) | ✅ validé — réhausse la native `92300` (niveau 0) |
 | Ajout à Domain Admins | `60159` (**native**) | ✅ détecté par le natif |
 | PowerShell encodé / dépôt suspect | `92057` / `92213` (**natives**) | ✅ détecté par le natif |
+| Bruteforce / password spraying | `60204` (**native**) | ✅ détecté par le natif (T1110) |
 | Accès LSASS | `100110` (custom) | ✅ validé — après avoir levé la défense en profondeur (Defender + Tamper Protection + RunAsPPL) et ajouté ProcessAccess lsass à Sysmon |
 | Mouvement latéral (Pass-the-Hash) | `100160` (custom) | ✅ validé — logon NTLM par IP (PsExec→DC bloqué, contourné) |
 | Mouvement latéral (service PsExec) | `100161` (custom, via `if_sid 61138`) | ✅ validé — `7045` canal System, réhausse la native `61138` |
