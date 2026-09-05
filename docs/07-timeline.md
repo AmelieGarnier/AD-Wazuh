@@ -47,6 +47,7 @@ de fuseau entre les VM.
 | 11 | Bruteforce / password spraying | — (natif) | **60204** (native) | 04/09 23:20:2x | 04/09 23:20:25 | qques s | 10 | ✅ validé — T1110 couvert par le natif « Multiple Windows Logon Failures » (8 échecs `4625` → `60204`). Pas de custom (redondant), §7.8. Prérequis : audit d'échec *Logon*. |
 | 12 | AS-REP Roasting | 100131 | **100131** (custom) | 04/09 23:36:5x | 04/09 23:36:58 | qques s | 12 | ✅ validé — `4768` `preAuthType=0` (compte `svc_asrep` en `DONT_REQ_PREAUTH`). Pas d'équivalent natif → vraie règle custom neuve (T1558.004), §7.8. |
 | 13 | Effacement journal Security | 100180 | **100180** (custom) | 05/09 16:03:00 | 05/09 16:03:00 | <1 s | 12 | ✅ validé — `1102` (`wevtutil cl Security`). La native `63103` détecte mais niveau 5 → réhaussée via `if_sid 63103` à niveau 12 (T1070.001, §7.8). 2ᵉ réhausse de native trop discrète. |
+| 14 | Golden Ticket | — | — (aucune) | — | — | — | — | 📘 documenté (T1558.001) — **indétectable à la forge** (TGT forgé hors-ligne, pas de `4768`). Défense = précurseur DCSync `100140` (validé) + rotation krbtgt. Choix assumé : pas de règle fragile (§7.8). |
 
 ## Synthèse (à affiner avec plus de mesures)
 
