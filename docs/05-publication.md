@@ -1,5 +1,9 @@
 # Publication — recruteur, pitch, LinkedIn / GitHub
 
+> 📄 **L'article complet, prêt à publier, est dans [`08-article.md`](08-article.md)** :
+> *« J'ai écrit 15 règles de détection AD. La moitié étaient inutiles — et c'est le meilleur
+> enseignement du projet. »* Ce fichier-ci reste le **matériau** (pitch, mots-clés, findings bruts).
+
 ## Ce qu'un recruteur verra
 
 ### Compétences démontrées
