@@ -124,6 +124,7 @@ Résultats de la campagne de validation (détail : RUNBOOK §5.4/§5.5/§7, `doc
 | Mouvements latéraux (Pass-the-Hash) | règle custom `100160` (logon NTLM par IP) | ✅ validé — PsExec→DC bloqué, contourné ; fix champ `targetUserName` (§7.4) |
 | Mouvements latéraux (service PsExec) | règle custom `100161` via `if_sid 61138` | ✅ validé — `7045` canal System, réhausse la native `61138` filtrée sur services PsExec (§7.4) |
 | Bruteforce / password spraying | règle **native** `60204` (Multiple Windows Logon Failures) | ✅ validé — T1110 couvert par le natif (§7.8) |
+| Effacement journal Security | règle custom `100180` via `if_sid 63103` | ✅ validé — réhausse la native `63103` (niveau 5→12), T1070.001 (§7.8) |
 | Accès LSASS | règle custom `100110` (masque `0x1FFFFF`) | ✅ validé — défense en profondeur levée + config Sysmon ProcessAccess lsass (§5.5) |
 
 **Trois findings à valoriser :**

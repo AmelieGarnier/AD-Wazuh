@@ -175,6 +175,16 @@
     <mitre><id>T1547.001</id></mitre>
   </rule>
 
+  <!-- 100180 - Defense evasion : effacement du journal Security (T1070.001) - Security 1102
+       La native 63103 ("The audit log was cleared") detecte deja le 1102 mais en NIVEAU 5 -
+       bien trop bas pour une action anti-forensic. On la REHAUSSE via if_sid 63103 (comme la
+       cle Run 100171 rehausse la 92300). -->
+  <rule id="100180" level="12">
+    <if_sid>63103</if_sid>
+    <description>AD: journal de securite efface (anti-forensic) - eleve la native 63103 (niveau 5)</description>
+    <mitre><id>T1070.001</id></mitre>
+  </rule>
+
   <!-- ============ Corrélation (chaînes d'attaque) ============ -->
   <!-- Une alerte isolee vaut moins qu'une chaine. Ces regles composites relevent le niveau
        quand deux etapes s'enchainent dans une fenetre de temps. -->
