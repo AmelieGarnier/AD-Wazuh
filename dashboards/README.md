@@ -1,8 +1,11 @@
 # Dashboard Wazuh — AD Detection Lab
 
 Export prêt à importer (`ad-detection-lab.ndjson`) : une vue SOC dédiée aux détections AD
-du lab. Cinq panneaux, tous filtrés globalement sur `rule.groups:adlab` (le groupe porté
-par les règles de `../wazuh/rules/local_rules.xml`) :
+du lab. Cinq panneaux, tous filtrés globalement sur
+`rule.groups:adlab or rule.id:(92057 or 92213 or 60159 or 60204)` — c'est-à-dire **toutes** les
+détections du lab : les règles custom (groupe `adlab` porté par `../wazuh/rules/local_rules.xml`)
+**et** les règles natives Wazuh qui « gagnent » sur certaines techniques (PowerShell `92057`,
+dropper `92213`, Domain Admins `60159`, bruteforce `60204`) :
 
 | Panneau | Type | Contenu |
 |---------|------|---------|
