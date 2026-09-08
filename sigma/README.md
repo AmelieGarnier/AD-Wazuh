@@ -52,6 +52,12 @@ Les règles ciblent les journaux **Windows Security** (`service: security`) et *
 (`category: process_access`, `category: registry_set`). Adapter le *pipeline* à la source réelle
 (champs `EventID`, `TicketEncryptionType`, `PreAuthType`, `TargetObject`, `GrantedAccess`…).
 
+## Preuve de conversion
+
+La conversion pySigma a été **réellement exécutée** : voir [`converted-queries.md`](converted-queries.md)
+pour la sortie Lucene des 6 règles, la nuance de mapping de champs (`EventID` générique vs schéma
+Wazuh `data.win.*`), et les requêtes **prêtes à coller dans Wazuh Discover** pour du threat hunting.
+
 ## Statut
 
 Règles en `status: experimental` : validées **conceptuellement** contre les événements réels du
