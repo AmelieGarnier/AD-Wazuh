@@ -1,0 +1,56 @@
+<group name="sigma,adlab,">
+  <!-- genere depuis win_ad_kerberoasting.yml (Sigma id 6f3a1b2c-1d4e-4a10-9c21-0a1b2c3d4e01) -->
+  <rule id="100300" level="12">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID" type="pcre2">^4769$</field>
+    <field name="win.eventdata.ticketEncryptionType" type="pcre2">^0x17$</field>
+    <field name="win.eventdata.serviceName" negate="yes" type="pcre2">\$$</field>
+    <description>Kerberoasting - demande de ticket de service en RC4</description>
+    <mitre><id>T1558.003</id></mitre>
+  </rule>
+
+  <!-- genere depuis win_ad_asrep_roasting.yml (Sigma id 6f3a1b2c-1d4e-4a10-9c21-0a1b2c3d4e02) -->
+  <rule id="100301" level="12">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID" type="pcre2">^4768$</field>
+    <field name="win.eventdata.preAuthType" type="pcre2">^0$</field>
+    <description>AS-REP Roasting - TGT demande sans pre-authentification</description>
+    <mitre><id>T1558.004</id></mitre>
+  </rule>
+
+  <!-- genere depuis win_ad_dcsync.yml (Sigma id 6f3a1b2c-1d4e-4a10-9c21-0a1b2c3d4e03) -->
+  <rule id="100302" level="15">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID" type="pcre2">^4662$</field>
+    <field name="win.eventdata.properties" type="pcre2">1131f6aa-9c07-11d1-f79f-00c04fc2dcd2|1131f6ad-9c07-11d1-f79f-00c04fc2dcd2|19195a5b-6da0-11d0-afd3-00c04fd930c9</field>
+    <field name="win.eventdata.subjectUserName" negate="yes" type="pcre2">\$$</field>
+    <description>DCSync - requete de replication depuis un compte non-DC</description>
+    <mitre><id>T1003.006</id></mitre>
+  </rule>
+
+  <!-- genere depuis win_ad_lsass_access.yml (Sigma id 6f3a1b2c-1d4e-4a10-9c21-0a1b2c3d4e04) -->
+  <rule id="100303" level="12">
+    <if_group>sysmon_event_10</if_group>
+    <field name="win.eventdata.targetImage" type="pcre2">\\lsass\.exe$</field>
+    <field name="win.eventdata.grantedAccess" type="pcre2">^(0x1010|0x1410|0x1438|0x143a|0x1fffff)$</field>
+    <description>Acces memoire suspect vers LSASS</description>
+    <mitre><id>T1003.001</id></mitre>
+  </rule>
+
+  <!-- genere depuis win_ad_registry_run_key.yml (Sigma id 6f3a1b2c-1d4e-4a10-9c21-0a1b2c3d4e05) -->
+  <rule id="100304" level="8">
+    <if_group>sysmon_event_13</if_group>
+    <field name="win.eventdata.targetObject" type="pcre2">\\CurrentVersion\\Run|\\CurrentVersion\\RunOnce</field>
+    <description>Persistance par cle de registre Run</description>
+    <mitre><id>T1547.001</id></mitre>
+  </rule>
+
+  <!-- genere depuis win_ad_security_log_cleared.yml (Sigma id 6f3a1b2c-1d4e-4a10-9c21-0a1b2c3d4e06) -->
+  <rule id="100305" level="12">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID" type="pcre2">^1102$</field>
+    <description>Effacement du journal de securite Windows</description>
+    <mitre><id>T1070.001</id></mitre>
+  </rule>
+
+</group>

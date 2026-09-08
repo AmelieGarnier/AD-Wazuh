@@ -34,7 +34,33 @@ Ce lab démontre les **deux** approches, et surtout **quand utiliser laquelle** 
 | `win_ad_security_log_cleared.yml` | `100180` | T1070.001 | ✅ |
 | — (corrélations) | `100200/201/202` | multi | ❌ reste natif |
 
-## Conversion vers un backend (exemple Wazuh)
+## Conversion Sigma → Wazuh XML — et son enseignement clé
+
+**Fait vérifié : il n'existe pas de backend pySigma officiel pour Wazuh** (le paquet
+`pysigma-backend-wazuh` n'est pas sur PyPI). pySigma cible les langages de requête (Splunk,
+Elastic/Lucene…), pas la génération de règles Wazuh XML. On fournit donc un convertisseur léger
+maison, [`sigma_to_wazuh.py`](sigma_to_wazuh.py), pour les règles atomiques :
+
+```bash
+python3 sigma_to_wazuh.py win_ad_*.yml > wazuh-generated-rules.xml
+```
+
+Sa sortie est versionnée dans [`wazuh-generated-rules.xml`](wazuh-generated-rules.xml).
+
+> **⭐ Le finding le plus instructif de tout le projet.** Les règles **auto-générées** sont
+> syntaxiquement correctes… mais **deux d'entre elles ne se déclencheraient jamais** en production :
+> - `100304` (clé Run) est généré en `if_group sysmon_event_13` — or c'est **exactement** la
+>   branche que la native `92300` (niveau 0) « gagne » et éteint (§7.5). La version validée à la
+>   main utilise `if_sid 92300` pour **réhausser** la native.
+> - `100305` (effacement de journal) est généré en `if_sid 60103` — mais la native `63103`
+>   supersède (§7.8). La version validée utilise `if_sid 63103`.
+>
+> **Conclusion :** une conversion Sigma→Wazuh automatique ne suffit pas. Sigma exprime *quoi*
+> détecter (les champs), mais pas *comment* le moteur Wazuh résout l'arbre de règles (supersession,
+> canal, réhausse). Le **tuning humain qui connaît le moteur** reste indispensable — c'est
+> précisément la valeur d'un detection engineer, illustrée ici de bout en bout.
+
+## Conversion vers un backend de requête (exemple Lucene / Wazuh indexer)
 
 ```bash
 # Installer pySigma + le backend/pipeline Wazuh
