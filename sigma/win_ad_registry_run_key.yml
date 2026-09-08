@@ -1,0 +1,26 @@
+title: Persistance par cle de registre Run
+id: 6f3a1b2c-1d4e-4a10-9c21-0a1b2c3d4e05
+status: experimental
+description: |
+  Detecte l'ajout/modification d'une valeur sous une cle Run (Sysmon EID 13),
+  mecanisme de persistance au demarrage.
+  Equivalent Wazuh : regle custom 100171 (qui rehausse la native 92300).
+references:
+  - https://attack.mitre.org/techniques/T1547/001/
+author: Amelie Garnier
+date: 2026-09-08
+tags:
+  - attack.persistence
+  - attack.t1547.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains:
+      - '\CurrentVersion\Run'
+      - '\CurrentVersion\RunOnce'
+  condition: selection
+falsepositives:
+  - Installateurs logiciels legitimes ecrivant une cle de demarrage
+level: medium

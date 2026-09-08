@@ -1,0 +1,24 @@
+title: Effacement du journal de securite Windows
+id: 6f3a1b2c-1d4e-4a10-9c21-0a1b2c3d4e06
+status: experimental
+description: |
+  Detecte l'effacement du journal Security (EventID 1102), manoeuvre anti-forensic
+  typique visant a effacer les traces d'une intrusion.
+  Equivalent Wazuh : regle custom 100180 (qui rehausse la native 63103, niveau 5).
+references:
+  - https://attack.mitre.org/techniques/T1070/001/
+author: Amelie Garnier
+date: 2026-09-08
+tags:
+  - attack.defense_evasion
+  - attack.t1070.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 1102
+  condition: selection
+falsepositives:
+  - Effacement legitime lors d'operations de maintenance planifiees (a tracer)
+level: high

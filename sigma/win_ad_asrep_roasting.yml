@@ -1,0 +1,26 @@
+title: AS-REP Roasting - TGT demande sans pre-authentification
+id: 6f3a1b2c-1d4e-4a10-9c21-0a1b2c3d4e02
+status: experimental
+description: |
+  Detecte une demande de TGT (4768) avec PreAuthType=0, signature d'un compte
+  configure avec "Do not require Kerberos preauthentication" (DONT_REQ_PREAUTH).
+  Sans preauth, l'AS-REP est crackable hors-ligne.
+  Equivalent Wazuh : regle custom 100131.
+references:
+  - https://attack.mitre.org/techniques/T1558/004/
+author: Amelie Garnier
+date: 2026-09-08
+tags:
+  - attack.credential_access
+  - attack.t1558.004
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4768
+    PreAuthType: '0'
+  condition: selection
+falsepositives:
+  - Applications legacy exigeant reellement la desactivation de la preauth (rare, a auditer)
+level: high

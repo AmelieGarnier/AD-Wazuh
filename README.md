@@ -178,9 +178,14 @@ AD-Wazuh/
 │   ├── rules/local_rules.xml     # Règles de détection custom (IDs 100100+)
 │   ├── decoders/local_decoder.xml# Décodeurs custom (minimal, Windows décodé nativement)
 │   └── agent/ossec.conf.snippet  # Bloc localfile pour la remontée Sysmon/Security
+├── sigma/                        # Couche Sigma portable (atomique) + stratégie hybride
+│   ├── win_ad_*.yml              # Kerberoasting, AS-REP, DCSync, LSASS, clé Run, log-clear
+│   └── README.md                 # Correspondance Sigma↔Wazuh, conversion pySigma
 ├── scripts/
 │   ├── install-sysmon.ps1        # Install + config Sysmon
-│   └── validate-pipeline.ps1     # Vérifie services + connectivité de bout en bout
+│   ├── setup-dc.ps1              # Config DC idempotente (audit par GUID, svc_sql RC4)
+│   ├── healthcheck-dc.ps1        # Vérif lecture seule de l'état du DC
+│   └── validate-pipeline.ps1     # Vérifie services + config Sysmon complète + canaux
 └── screenshots/
     └── README.md                 # Liste des captures à prendre et où les insérer
 ```

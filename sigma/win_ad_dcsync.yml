@@ -1,0 +1,32 @@
+title: DCSync - requete de replication depuis un compte non-DC
+id: 6f3a1b2c-1d4e-4a10-9c21-0a1b2c3d4e03
+status: experimental
+description: |
+  Detecte un acces a un objet de l'annuaire (4662) portant les GUID de droits de
+  replication DS-Replication-Get-Changes / -All, depuis un compte non-machine.
+  C'est la signature d'un DCSync : un compte se fait passer pour un DC et replique
+  des secrets (dont krbtgt).
+  Equivalent Wazuh : regle custom 100140.
+references:
+  - https://attack.mitre.org/techniques/T1003/006/
+author: Amelie Garnier
+date: 2026-09-08
+tags:
+  - attack.credential_access
+  - attack.t1003.006
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4662
+    Properties|contains:
+      - '1131f6aa-9c07-11d1-f79f-00c04fc2dcd2'
+      - '1131f6ad-9c07-11d1-f79f-00c04fc2dcd2'
+      - '19195a5b-6da0-11d0-afd3-00c04fd930c9'
+  filter_machine:
+    SubjectUserName|endswith: '$'
+  condition: selection and not filter_machine
+falsepositives:
+  - Comptes de synchronisation legitimes (Azure AD Connect, etc.) : a mettre en liste blanche
+level: critical
