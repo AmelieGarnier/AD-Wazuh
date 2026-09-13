@@ -181,6 +181,13 @@ AD-Wazuh/
 ├── sigma/                        # Couche Sigma portable (atomique) + stratégie hybride
 │   ├── win_ad_*.yml              # Kerberoasting, AS-REP, DCSync, LSASS, clé Run, log-clear
 │   └── README.md                 # Correspondance Sigma↔Wazuh, conversion pySigma
+├── mitre/                        # Couverture ATT&CK
+│   ├── attack-navigator-layer.json # Heatmap à charger dans MITRE ATT&CK Navigator
+│   └── README.md                 # Légende et techniques couvertes
+├── active-response/              # Détection → réponse, branché sur la stack SOAR (§9-10)
+│   ├── disable-ad-user.ps1       # AR : désactive le compte incriminé sur le DC (DRY-RUN par défaut)
+│   ├── ad-soar.conf              # Blocs intégration Shuffle + Active Response
+│   └── README.md                 # Flux Wazuh→Shuffle→TheHive/Cortex + réponse identité
 ├── scripts/
 │   ├── install-sysmon.ps1        # Install + config Sysmon
 │   ├── setup-dc.ps1              # Config DC idempotente (audit par GUID, svc_sql RC4)

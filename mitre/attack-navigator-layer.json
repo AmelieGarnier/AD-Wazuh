@@ -1,0 +1,43 @@
+{
+  "name": "AD Detection Lab - Couverture de detection",
+  "versions": { "attack": "14", "navigator": "4.9.1", "layer": "4.5" },
+  "domain": "enterprise-attack",
+  "description": "Couverture de detection du lab AD (Windows + Sysmon + Wazuh). Vert = regle custom validee en live ; Bleu = couvert par le ruleset natif Wazuh ; Ambre = documente (non detectable directement, defendu par le precurseur). Voir RUNBOOK et docs/07-timeline.md.",
+  "sorting": 0,
+  "layout": { "layout": "side", "showID": true, "showName": true },
+  "hideDisabled": false,
+  "techniques": [
+    { "techniqueID": "T1087.002", "color": "#6b8e4e", "comment": "Reconnaissance AD - regle custom 100120 (4662)", "enabled": true },
+    { "techniqueID": "T1558.003", "color": "#6b8e4e", "comment": "Kerberoasting - regle custom 100130 (4769 RC4)", "enabled": true },
+    { "techniqueID": "T1558.004", "color": "#6b8e4e", "comment": "AS-REP Roasting - regle custom 100131 (4768 preAuthType=0)", "enabled": true },
+    { "techniqueID": "T1003.006", "color": "#6b8e4e", "comment": "DCSync - regle custom 100140 (4662 GUID replication)", "enabled": true },
+    { "techniqueID": "T1003.001", "color": "#6b8e4e", "comment": "Dump LSASS - regle custom 100110 (Sysmon EID 10)", "enabled": true },
+    { "techniqueID": "T1550.002", "color": "#6b8e4e", "comment": "Pass-the-Hash - regle custom 100160 (4624 type 3 NTLM)", "enabled": true },
+    { "techniqueID": "T1021.002", "color": "#6b8e4e", "comment": "Service PsExec - regle custom 100161 (7045, via native 61138)", "enabled": true },
+    { "techniqueID": "T1053.005", "color": "#6b8e4e", "comment": "Tache planifiee - regle custom 100170 (4698)", "enabled": true },
+    { "techniqueID": "T1547.001", "color": "#6b8e4e", "comment": "Cle de registre Run - regle custom 100171 (Sysmon EID 13, via native 92300)", "enabled": true },
+    { "techniqueID": "T1070.001", "color": "#6b8e4e", "comment": "Effacement journal Security - regle custom 100180 (1102, via native 63103)", "enabled": true },
+    { "techniqueID": "T1110",     "color": "#3f6d8e", "comment": "Bruteforce / spraying - regle NATIVE 60204 (Multiple Windows Logon Failures)", "enabled": true },
+    { "techniqueID": "T1098",     "color": "#3f6d8e", "comment": "Ajout groupe privilegie - regle NATIVE 60159 (par SID -512)", "enabled": true },
+    { "techniqueID": "T1059.001", "color": "#3f6d8e", "comment": "PowerShell encode - regle NATIVE 92057", "enabled": true },
+    { "techniqueID": "T1204.002", "color": "#3f6d8e", "comment": "Depot / execution suspecte - regle NATIVE 92213", "enabled": true },
+    { "techniqueID": "T1558.001", "color": "#c98a2e", "comment": "Golden Ticket - non detectable a la forge ; defendu par le precurseur DCSync (100140) + rotation krbtgt", "enabled": true }
+  ],
+  "gradient": {
+    "colors": ["#ffffff", "#6b8e4e"],
+    "minValue": 0,
+    "maxValue": 100
+  },
+  "legendItems": [
+    { "label": "Regle custom validee en live", "color": "#6b8e4e" },
+    { "label": "Couvert par le ruleset natif Wazuh", "color": "#3f6d8e" },
+    { "label": "Documente (defendu par le precurseur)", "color": "#c98a2e" }
+  ],
+  "metadata": [
+    { "name": "Correlations", "value": "100200 recon->Kerberoasting, 100201 Kerberoasting->lateral, 100202 DCSync->persistence" },
+    { "name": "Perimetre", "value": "Kill chain AD classique - lab isole, usage defensif" }
+  ],
+  "showTacticRowBackground": true,
+  "tacticRowBackground": "#dddddd",
+  "selectTechniquesAcrossTactics": true
+}

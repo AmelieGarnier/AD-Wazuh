@@ -28,6 +28,8 @@ simple (`01-...png`, `02-...png`).
 | `14-alerte-60204-bruteforce.png` | Alerte native 60204 « Multiple Windows Logon Failures » niveau 10, agent SRV-AG, T1110 | Section 7.8 |
 | `15-alerte-100131-asrep.png` | Alerte 100131 (AS-REP Roasting) niveau 12, `preAuthType=0`, `targetUserName=svc_asrep`, T1558.004 | Section 7.8 |
 | `16-alerte-100180-logclear.png` | Alerte 100180 (effacement journal Security) niveau 12, EID 1102, T1070.001 | Section 7.8 |
+| `17-mitre-navigator-coverage.png` | Matrice MITRE ATT&CK Navigator colorée (couverture du lab : custom / natif / documenté) | Section 8.5 |
+| `18-soar-ad-thehive-case.png` | Case TheHive créé automatiquement sur alerte DCSync (chaîne SOAR AD) + log DRY-RUN de la réponse | Section 9.7 |
 | `14-securityevents-volumetrie.png` | Tableau de bord Security events (volumétrie des tests) | Section 8 (validation) |
 | `15-snapshot-etat-propre.png` | Interface snapshots « état propre instrumenté » | Section 16 (nettoyage) |
 
