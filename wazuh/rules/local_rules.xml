@@ -119,11 +119,17 @@
     <mitre><id>T1098</id></mitre>
   </rule>
 
-  <!-- 100160 - Mouvement lateral : logon reseau NTLM (Pass-the-Hash) (T1550.002) - Security 4624
+  <!-- 100160 - Mouvement lateral : logon reseau NTLM, CANDIDAT Pass-the-Hash (T1550.002) - Security 4624
        PIEGE DE CHAMP (valide en live, cf. RUNBOOK 7.4) : dans un 4624 de logon RESEAU, le compte
        "Objet" demandeur vaut S-1-0-0 / "-" donc subjectUserName est ABSENT. Le compte qui se
        connecte est dans targetUserName. On filtre donc targetUserName (en excluant les comptes
-       machine en $), pas subjectUserName - sinon la regle ne matche jamais. -->
+       machine en $), pas subjectUserName - sinon la regle ne matche jamais.
+       HONNETETE / LIMITE : un 4624 logonType 3 + NTLM est un logon reseau NTLM ORDINAIRE. Un
+       "net use \\cible /user:... <mot_de_passe>" le produit a l'identique d'un vrai Pass-the-Hash
+       -> cette regle ne PROUVE pas le PtH, elle en est un CANDIDAT. Pour trancher il faudrait
+       correler : absence de 4768/4769 prealable pour ce compte (pas de Kerberos = hash rejoue),
+       processus source (lsass/rundll32...), ou logon depuis un poste inattendu. A traiter comme
+       un signal a investiguer, pas une detection ferme de PtH. -->
   <rule id="100160" level="8">
     <if_sid>60103</if_sid>
     <field name="win.system.eventID">^4624$</field>
@@ -131,7 +137,7 @@
     <field name="win.eventdata.authenticationPackageName" type="pcre2">(?i)^NTLM$</field>
     <field name="win.eventdata.targetUserName" negate="yes" type="pcre2">\$$</field>
     <options>no_full_log</options>
-    <description>AD: logon reseau NTLM (possible Pass-the-Hash / mouvement lateral)</description>
+    <description>AD: logon reseau NTLM - candidat Pass-the-Hash (a investiguer)</description>
     <mitre><id>T1550.002</id></mitre>
   </rule>
 
@@ -142,7 +148,11 @@
        base System). On la REHAUSSE via if_sid 61138, mais seulement pour les noms de service
        de type PsExec : un 7045 seul ne distingue pas un service legitime (d'ou le niveau 5
        natif). La signature laterale reelle, c'est le service que PsExec/PAExec/RemCom deposent
-       sur la cible. Filtre serviceName -> fort signal, peu de faux positifs. -->
+       sur la cible. Filtre serviceName -> fort signal, peu de faux positifs.
+       LIMITE / EVASION : la detection se fait sur des NOMS de service connus (PSEXESVC, paexec,
+       remcom...). PsExec en option "-r <nom>" ou Impacket (noms de service aleatoires) echappent
+       a ce filtre. Signal fort mais contournable -> pour durcir, correler la creation de service
+       (7045) avec un ImagePath en ADMIN$ / %TEMP% / chemin inhabituel, plutot que le seul nom. -->
   <rule id="100161" level="10">
     <if_sid>61138</if_sid>
     <field name="win.eventdata.serviceName" type="pcre2">(?i)psexesvc|paexec|remcom|csexec|winexesvc</field>
