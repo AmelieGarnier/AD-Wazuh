@@ -35,7 +35,9 @@
 
 $ErrorActionPreference = "Stop"
 $DRY_RUN = -not ($env:AD_AR_ENFORCE -eq "1")
-$log = "$env:TEMP\wazuh-ad-response.log"
+# Chemin FIXE : lance par Wazuh (SYSTEM) $env:TEMP = C:\Windows\Temp, lance a la main il
+# pointerait sur le TEMP du profil -> deux journaux differents. Un seul fichier pour les deux cas.
+$log = "$env:SystemRoot\Temp\wazuh-ad-response.log"
 
 # RID protégés (par RID, jamais par nom)
 $protectedUserRids  = @(500, 502)                 # Administrateur intégré, krbtgt
