@@ -176,7 +176,7 @@ compte de service repassé en AES, sous-catégorie d'audit désactivée). Un lab
 | Credential Access | DCSync (T1003.006) | custom `100140` | ✅ |
 | Credential Access | LSASS dump (T1003.001) | custom `100110` | ✅ |
 | Credential Access | Bruteforce (T1110) | natif `60204` | ✅ |
-| Lateral Movement | PtH NTLM / PsExec (T1550.002 / T1021.002) | custom `100160` / `100161` | ✅ |
+| Lateral Movement | Logon NTLM (candidat PtH) / PsExec (T1550.002 / T1021.002) | custom `100160` / `100161` | ✅ |
 | Persistence | Tâche planifiée / clé Run (T1053.005 / T1547.001) | custom `100170` / `100171` | ✅ |
 | Persistence | Golden Ticket (T1558.001) | via précurseur DCSync | 📘 documenté |
 | Privilege Escalation | Ajout groupe privilégié (T1098) | natif `60159` | ✅ |

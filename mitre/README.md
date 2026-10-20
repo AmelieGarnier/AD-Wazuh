@@ -23,13 +23,13 @@ d'œil, sur la matrice Enterprise, **toutes les techniques détectées par le la
 
 | Tactique | Technique | ID | Détection |
 |----------|-----------|----|-----------|
-| Discovery | Account Discovery: Domain | T1087.002 | `100120` |
+| Discovery | Account Discovery | T1087 | `100120` |
 | Credential Access | Kerberoasting | T1558.003 | `100130` |
 | Credential Access | AS-REP Roasting | T1558.004 | `100131` |
 | Credential Access | DCSync | T1003.006 | `100140` |
 | Credential Access | LSASS Memory | T1003.001 | `100110` |
 | Credential Access | Brute Force | T1110 | natif `60204` |
-| Lateral Movement | Pass-the-Hash | T1550.002 | `100160` |
+| Lateral Movement | Pass-the-Hash (candidat : logon NTLM réseau) | T1550.002 | `100160` |
 | Lateral Movement | SMB / Admin Shares | T1021.002 | `100161` |
 | Persistence | Scheduled Task | T1053.005 | `100170` |
 | Persistence | Registry Run Keys | T1547.001 | `100171` |

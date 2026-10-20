@@ -48,9 +48,15 @@
     <mitre><id>T1003.001</id></mitre>
   </rule>
 
-  <!-- 100111 - CreateRemoteThread / injection (T1055) - Sysmon EID 8 -->
+  <!-- 100111 - CreateRemoteThread / injection (T1055) - Sysmon EID 8
+       PIEGE DE NOMMAGE (corrige le 2026-10-20) : le ruleset natif n'est pas coherent -> EID 1 =
+       sysmon_event1, EID 8 = sysmon_event8 (sans tiret bas, 0595-win-sysmon_rules.xml), mais
+       EID 10 = sysmon_event_10 et EID 22 = sysmon_event_22. La version precedente visait
+       "sysmon_event_8", groupe inexistant : analysisd ignorait la regle (WARNING 7610) sans
+       bloquer le chargement -> regle morte silencieuse. Toujours lire les avertissements de
+       wazuh-analysisd -t. ATTENTION volume : la config Sysmon du lab journalise TOUS les EID 8. -->
   <rule id="100111" level="12">
-    <if_group>sysmon_event_8</if_group>
+    <if_group>sysmon_event8</if_group>
     <description>Sysmon: CreateRemoteThread (possible injection de code)</description>
     <mitre><id>T1055</id></mitre>
   </rule>

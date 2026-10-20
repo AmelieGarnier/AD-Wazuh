@@ -44,7 +44,7 @@ Niveaux d'alerte retenus :
 | Niveau | Type d'événement |
 |--------|------------------|
 | 3-5 | Reconnaissance légère, énumération isolée |
-| 8-10 | Comportement anormal répété (plusieurs tickets RC4 rapprochés, PtH NTLM) |
+| 8-10 | Comportement anormal répété (plusieurs tickets RC4 rapprochés, logons NTLM réseau suspects) |
 | 12 | Kerberoasting probable |
 | 14-15 | DCSync, modification d'ACL donnant des droits de réplication, chaînes corrélées |
 
@@ -121,7 +121,7 @@ Résultats de la campagne de validation (détail : RUNBOOK §5.4/§5.5/§7, `doc
 | **Corrélation DCSync→persistence** | règle custom `100202`, niveau 15 | ✅ **pièce maîtresse** |
 | **Corrélation recon→Kerberoasting** | règle custom `100200`, niveau 14 | ✅ validé |
 | **Corrélation Kerberoasting→mouvement latéral** | règle custom `100201`, niveau 14 | ✅ validé (finding `if_matched_sid`, §8.2) |
-| Mouvements latéraux (Pass-the-Hash) | règle custom `100160` (logon NTLM par IP) | ✅ validé — PsExec→DC bloqué, contourné ; fix champ `targetUserName` (§7.4) |
+| Mouvements latéraux (logon NTLM, candidat PtH) | règle custom `100160` (logon NTLM par IP) | ✅ validé comme logon NTLM réseau (test `net use` + mot de passe, pas un hash) — candidat PtH ; PsExec→DC bloqué, contourné ; fix champ `targetUserName` (§7.4) |
 | Mouvements latéraux (service PsExec) | règle custom `100161` via `if_sid 61138` | ✅ validé — `7045` canal System, réhausse la native `61138` filtrée sur services PsExec (§7.4) |
 | Bruteforce / password spraying | règle **native** `60204` (Multiple Windows Logon Failures) | ✅ validé — T1110 couvert par le natif (§7.8) |
 | Effacement journal Security | règle custom `100180` via `if_sid 63103` | ✅ validé — réhausse la native `63103` (niveau 5→12), T1070.001 (§7.8) |

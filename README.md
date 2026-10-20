@@ -112,10 +112,10 @@ Détail (rôles, ressources, flux) dans [`docs/02-architecture.md`](docs/02-arch
 | Début | PowerShell encodé | Sysmon EID 1 | Montre la chaîne complète log→règle→alerte |
 | Début | Création/suppression de service suspect | Sysmon EID 1 / EID 13 | Persistance basique |
 | Intermédiaire | Accès mémoire LSASS | Sysmon EID 10 | Vol d'identifiants (T1003.001) |
-| Intermédiaire | Reconnaissance BloodHound | Security 4662, Sysmon EID 3 | Recon AD par volume LDAP |
+| Intermédiaire | Reconnaissance de l'annuaire (type BloodHound) | Security 4662 (SACL), comptes machine exclus | Tout accès annuaire par un compte réel — signal large à trier, pas un seuil de volume |
 | Avancé | Kerberoasting | Security 4769 (RC4) | Détection ciblée AD (T1558.003) |
 | Avancé | DCSync | Security 4662 + GUID réplication | Attaque identité haut niveau (T1003.006) |
-| Avancé | Mouvement latéral (Pass-the-Hash) | Security 4624 type 3 NTLM / 7045 | Déplacement avec identifiants volés (T1550.002) |
+| Avancé | Mouvement latéral (logon NTLM, candidat PtH) | Security 4624 type 3 NTLM / 7045 | Logon réseau NTLM à investiguer et service distant de type PsExec (T1550.002 / T1021.002) |
 | Avancé | Persistence (tâche/service, Golden Ticket) | Security 4698/4728, Sysmon 13 | Maintien d'accès (T1053.005 / T1558.001) |
 | Avancé | Chaînes corrélées (recon→kerberoast, dcsync→persist) | Règles composites 100200+ | Valeur SOC : la chaîne, pas l'alerte isolée |
 
@@ -141,7 +141,7 @@ Détail, corrélation, durcissement et mapping ATT&CK dans
 | Bruteforce / password spraying | `60204` (**native**) | ✅ détecté par le natif (T1110) |
 | Effacement journal Security | `100180` (custom, via `63103`) | ✅ validé — réhausse la native `63103` (T1070.001) |
 | Accès LSASS | `100110` (custom) | ✅ validé — après avoir levé la défense en profondeur (Defender + Tamper Protection + RunAsPPL) et ajouté ProcessAccess lsass à Sysmon |
-| Mouvement latéral (Pass-the-Hash) | `100160` (custom) | ✅ validé — logon NTLM par IP (PsExec→DC bloqué, contourné) |
+| Mouvement latéral (logon NTLM, candidat PtH) | `100160` (custom) | ✅ validé sur un logon NTLM réseau par IP (`net use` + mot de passe, pas un hash rejoué) — candidat PtH, pas une preuve ; PsExec→DC bloqué, contourné |
 | Mouvement latéral (service PsExec) | `100161` (custom, via `if_sid 61138`) | ✅ validé — `7045` canal System, réhausse la native `61138` |
 
 **Deux findings clés** issus de la validation (détaillés dans

@@ -16,8 +16,8 @@ valeur démonstrative pour un portfolio SOC.
 | Cas | Source / Event | Règle | Valeur démonstrative |
 |-----|----------------|-------|----------------------|
 | Accès mémoire LSASS | Sysmon EID 10 (`TargetImage=lsass.exe`, `GrantedAccess`) | 100110 | Vol d'identifiants (T1003.001), signature EDR de référence. |
-| Reconnaissance BloodHound / SharpHound | Security 4662 en rafale + Sysmon EID 3 vers DC | 100120 | Recon AD par volume LDAP, très parlant en démo. |
-| CreateRemoteThread (injection) | Sysmon EID 8 | 100111 | Injection de code (T1055). |
+| Reconnaissance de l'annuaire (type BloodHound / SharpHound) | Security 4662 (SACL), comptes machine exclus | 100120 | Tout accès annuaire par un compte réel (T1087) — signal large à trier ; le volume se lit sur le tableau de bord, pas dans la règle. |
+| CreateRemoteThread (injection) | Sysmon EID 8 | 100111 | Injection de code (T1055). Groupe corrigé le 20/10/2026 (`sysmon_event8`) : chargée, pas encore déclenchée en conditions réelles. |
 | Requête DNS vers domaine anormal | Sysmon EID 22 | 100112 | Exfiltration/C2 par DNS (T1071.004). |
 
 ## Avancé (AD, V2)
@@ -27,7 +27,7 @@ valeur démonstrative pour un portfolio SOC.
 | Kerberoasting | Security 4769, `TicketEncryptionType=0x17` (RC4) | 100130 | Détection ciblée d'attaque AD (T1558.003). |
 | DCSync | Security 4662 + GUID réplication `DS-Replication-Get-Changes` | 100140 | Attaque identité haut niveau (T1003.006). |
 | Ajout à Domain Admins | Security 4728 / 4732 | 100150 | Élévation de privilèges (T1098). |
-| Mouvement latéral (Pass-the-Hash) | Security 4624 type 3 NTLM | 100160 | Déplacement avec identifiants volés (T1550.002). |
+| Mouvement latéral (logon NTLM, candidat PtH) | Security 4624 type 3 NTLM | 100160 | Logon réseau NTLM à investiguer (T1550.002) — ne distingue pas un vrai PtH d'un `net use` avec mot de passe. |
 | Installation de service à distance | Security 7045 / 4697 | 100161 | PsExec / mouvement latéral (T1021.002). |
 | Persistence (tâche planifiée) | Security 4698 | 100170 | Maintien d'accès (T1053.005). |
 | Persistence (clé Run) | Sysmon EID 13 | 100171 | Autostart (T1547.001). |
@@ -41,11 +41,11 @@ valeur démonstrative pour un portfolio SOC.
 | T1059.001 PowerShell | PowerShell encodé | 100100 |
 | T1003.001 LSASS Memory | Accès LSASS | 100110 |
 | T1055 Process Injection | CreateRemoteThread | 100111 |
-| T1087 Account Discovery | BloodHound recon | 100120 |
+| T1087 Account Discovery | Reconnaissance annuaire (4662) | 100120 |
 | T1558.003 Kerberoasting | Ticket RC4 | 100130 |
 | T1003.006 DCSync | Réplication non‑DC | 100140 |
 | T1098 Account Manipulation | Ajout Domain Admins | 100150 |
-| T1550.002 Pass-the-Hash | Mouvement latéral NTLM | 100160 |
+| T1550.002 Pass-the-Hash | Logon NTLM réseau (candidat) | 100160 |
 | T1021.002 SMB/Remote Services | Service à distance | 100161 |
 | T1053.005 Scheduled Task | Persistence tâche planifiée | 100170 |
 | T1547.001 Registry Run Key | Persistence clé Run | 100171 |
