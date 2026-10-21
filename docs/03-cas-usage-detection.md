@@ -17,7 +17,7 @@ valeur démonstrative pour un portfolio SOC.
 |-----|----------------|-------|----------------------|
 | Accès mémoire LSASS | Sysmon EID 10 (`TargetImage=lsass.exe`, `GrantedAccess`) | 100110 | Vol d'identifiants (T1003.001), signature EDR de référence. |
 | Reconnaissance de l'annuaire (type BloodHound / SharpHound) | Security 4662 (SACL), comptes machine exclus | 100120 | Tout accès annuaire par un compte réel (T1087) — signal large à trier ; le volume se lit sur le tableau de bord, pas dans la règle. |
-| CreateRemoteThread (injection) | Sysmon EID 8 | 100111 | Injection de code (T1055). Groupe corrigé le 20/10/2026 (`sysmon_event8`) : chargée, pas encore déclenchée en conditions réelles. |
+| CreateRemoteThread (injection) | Sysmon EID 8 | 100111 | Injection de code (T1055). Groupe corrigé (`sysmon_event8`) + config Sysmon du poste rechargée (l'EID 8 n'était pas journalisé) ; validée en conditions réelles le 21/10/2026. |
 | Requête DNS vers domaine anormal | Sysmon EID 22 | 100112 | Exfiltration/C2 par DNS (T1071.004). |
 
 ## Avancé (AD, V2)
