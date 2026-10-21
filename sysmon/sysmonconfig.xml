@@ -25,10 +25,14 @@
     <!-- EID 1 : creation de processus (on log tout, on affinera le bruit ensuite) -->
     <ProcessCreate onmatch="exclude"></ProcessCreate>
 
-    <!-- EID 3 : connexions reseau -->
-    <NetworkConnect onmatch="exclude"></NetworkConnect>
+    <!-- EID 3 : connexions reseau. onmatch=include CIBLE (vers le DC) : un exclude vide
+         journaliserait TOUT le trafic et noierait le SIEM (verifie le 21/10 : bruit continu). -->
+    <NetworkConnect onmatch="include">
+      <DestinationIp condition="is">10.10.10.5</DestinationIp>
+    </NetworkConnect>
 
-    <!-- EID 8 : CreateRemoteThread (injection) -->
+    <!-- EID 8 : CreateRemoteThread (injection). exclude vide = on journalise TOUT l'EID 8
+         (volontaire : rare, et c'est la source de la regle 100111, validee le 21/10). -->
     <CreateRemoteThread onmatch="exclude"></CreateRemoteThread>
 
     <!-- EID 10 : ProcessAccess - on cible LSASS (detection dump credentials) -->
@@ -49,8 +53,14 @@
       <TargetObject condition="contains">\Services\</TargetObject>
     </RegistryEvent>
 
-    <!-- EID 22 : requetes DNS -->
-    <DnsQuery onmatch="exclude"></DnsQuery>
+    <!-- EID 22 : requetes DNS. onmatch=include CIBLE (TLD a risque) : un exclude vide ferait
+         remonter CHAQUE resolution de nom (telemetrie, MAJ, navigateur) -> plusieurs alertes
+         100112 par seconde (piege vecu le 21/10). On ne garde que les TLD souvent abuses. -->
+    <DnsQuery onmatch="include">
+      <QueryName condition="end with">.top</QueryName>
+      <QueryName condition="end with">.xyz</QueryName>
+      <QueryName condition="end with">.ru</QueryName>
+    </DnsQuery>
 
   </EventFiltering>
 </Sysmon>
