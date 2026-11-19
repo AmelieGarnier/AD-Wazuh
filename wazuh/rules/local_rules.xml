@@ -201,6 +201,18 @@
     <mitre><id>T1070.001</id></mitre>
   </rule>
 
+  <!-- 100190 - Ancrage lisible de l'alerte reseau Suricata "scan de ports" (signature Suricata
+       sid 9000001 "ET SCAN Portscan detected", cf. RUNBOOK 9.4). On ne cree PAS une detection de
+       plus : on NOMME l'evenement reseau avec un id stable, pour pouvoir le chainer en correlation
+       (100203) independamment de l'id de regle que le ruleset Suricata natif attribue. Source :
+       Suricata -> eve.json -> logcollector Wazuh (groupe "ids"). -->
+  <rule id="100190" level="6">
+    <if_group>ids</if_group>
+    <field name="data.alert.signature" type="pcre2">(?i)portscan</field>
+    <description>Suricata: scan de ports vers le reseau interne (reconnaissance)</description>
+    <mitre><id>T1046</id></mitre>
+  </rule>
+
   <!-- ============ Corrélation (chaînes d'attaque) ============ -->
   <!-- Une alerte isolee vaut moins qu'une chaine. Ces regles composites relevent le niveau
        quand deux etapes s'enchainent dans une fenetre de temps. -->
@@ -227,6 +239,24 @@
     <if_matched_sid>100140</if_matched_sid>
     <description>AD: chaine DCSync -> persistance/elevation dans les 10 minutes</description>
     <mitre><id>T1003.006</id><id>T1098</id></mitre>
+  </rule>
+
+  <!-- 100203 - Correlation MULTI-SOURCES : recon reseau (Suricata) -> logon NTLM sur le DC.
+       Pris isolement : un scan de ports = bruit (100190, niveau 6) ; un logon reseau NTLM =
+       "a investiguer" (100160, niveau 8). Enchaines dans une courte fenetre et dans le bon ordre
+       (scan PUIS acces), ils dessinent une main-sur-clavier : reconnaissance reseau suivie d'un
+       acces. C'est la seule chaine du lab qui croise une etape RESEAU (Suricata/eve.json) et une
+       etape ENDPOINT (Security 4624) -> defense en profondeur.
+       Remarque de jointure (cf. RUNBOOK 8.2) : comme 100200/201/202, cette regle s'appuie sur la
+       fenetre de temps, PAS sur une egalite d'IP source. La cle de jointure stricte est couteuse
+       ici car l'IP de l'acteur ne porte pas le meme nom de champ des deux cotes (Suricata :
+       data.src_ip / srcip ; 4624 Windows : data.win.eventdata.ipAddress). Suffisant sur un lab
+       mono-client ; en multi-hotes, normaliser l'IP cote Windows puis ajouter <same_srcip/>. -->
+  <rule id="100203" level="13" timeframe="300">
+    <if_sid>100160</if_sid>
+    <if_matched_sid>100190</if_matched_sid>
+    <description>AD: chaine recon reseau (Suricata) -> logon NTLM sur le DC dans les 5 min</description>
+    <mitre><id>T1046</id><id>T1550.002</id></mitre>
   </rule>
 
 </group>
