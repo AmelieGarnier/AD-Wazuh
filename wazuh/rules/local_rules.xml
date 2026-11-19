@@ -208,7 +208,7 @@
        Suricata -> eve.json -> logcollector Wazuh (groupe "ids"). -->
   <rule id="100190" level="6">
     <if_group>ids</if_group>
-    <field name="data.alert.signature" type="pcre2">(?i)portscan</field>
+    <field name="alert.signature" type="pcre2">(?i)portscan</field>
     <description>Suricata: scan de ports vers le reseau interne (reconnaissance)</description>
     <mitre><id>T1046</id></mitre>
   </rule>
