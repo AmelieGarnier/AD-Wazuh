@@ -124,9 +124,13 @@ Lire les runs (historique Shuffle) :
 
 ## Notes
 
-- **Fraîcheur.** La fenêtre repose sur la purge après chaque corrélation + (recommandé) un **TTL de
-  300 s** sur la catégorie `adcorr` dans l'admin Datastore de Shuffle, pour que les clés d'une
-  attaque isolée (scan sans logon) expirent d'elles-mêmes.
+- **Dédup et fraîcheur — préférer un TTL de catégorie à la purge.** En test (2026-12-14), les nœuds
+  `Delete cache value` (purge) **échouent** (`Failed to get key … category 'adcorr'`) alors que
+  `Get cache value` trouve la même clé dans la même catégorie — quirk du Delete de Shuffle. La
+  solution fiable : fixer un **TTL de 300 s sur la catégorie `adcorr`** (Shuffle → Admin →
+  Organization → Datastore / Cache keys → catégorie `adcorr` → expiration 300 s). Les clés expirent
+  d'elles-mêmes → pas de doublon de case au-delà de la fenêtre, fraîcheur automatique, et les nœuds
+  `purge_net` / `purge_auth` deviennent inutiles (on peut les retirer).
 - **Bruit.** Un scan venu de l'hôte (`10.10.10.1`) crée aussi un case : pour un lab propre, cibler
   la corrélation sur les postes du domaine, ou filtrer `10.10.10.1` en amont.
 - **Pourquoi c'est la bonne couche.** Les règles atomiques détectent ; le SOAR (ou une recherche de
