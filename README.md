@@ -16,34 +16,7 @@ jetables, techniques jouées uniquement pour prouver la détection.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph NET["Réseau isolé 10.10.10.0/24 · Host-Only, sans route externe"]
-    WC["<b>WIN-CLIENT</b><br/>Windows 11 · hôte WIN11<br/>10.10.10.100 (DHCP)<br/>Sysmon + agent Wazuh"]
-    DC["<b>SRV-AG</b> · DC lab.local<br/>Windows Server 2022<br/>10.10.10.5<br/>AD DS · DNS · DHCP · audit avancé"]
-    WZ["<b>WAZUH</b> · 10.10.10.10<br/>manager · indexer · dashboard<br/>capteur Suricata (IDS)"]
-    SO["<b>SOAR</b> · 10.10.10.15<br/>Shuffle · TheHive 4 · Cortex 3"]
-    ZB["<b>ZABBIX</b> · 10.10.10.20<br/>supervision de la plateforme"]
-  end
-  DS(["Discord<br/>notifications"])
-  WC -- "agent · 1514/tcp" --> WZ
-  DC -- "agent · 1514/tcp" --> WZ
-  WC -. "trafic du lab, vu par Suricata" .-> DC
-  WZ -- "webhooks : niveau 15,<br/>100190 / 100160" --> SO
-  WZ -. "Active Response<br/>(simulation)" .-> DC
-  SO -- "cas + notification" --> DS
-  ZB -. "agents 10050" .-> WZ
-  ZB -.-> SO
-  ZB -. "alertes" .-> DS
-  classDef win fill:#EDF1E4,stroke:#6B8E4E,color:#232323
-  classDef dc fill:#E9EEF2,stroke:#3D6A8F,color:#232323
-  classDef core fill:#EFE8D6,stroke:#2E2E2E,color:#232323
-  classDef ext fill:#F7F0E0,stroke:#C98A2E,color:#232323
-  class WC,SO win
-  class DC dc
-  class WZ core
-  class ZB,DS ext
-```
+![Architecture complète du lab](docs/img/architecture.png)
 
 | VM | OS | vCPU / RAM | IP | Rôle |
 |---|---|---|---|---|
@@ -52,10 +25,6 @@ flowchart LR
 | `WAZUH` | Ubuntu Server 22.04 | 2 / 6 Go | 10.10.10.10 | SIEM (manager, indexer, dashboard) + capteur Suricata |
 | `SOAR` | Debian (Docker) | 2 / 4 Go | 10.10.10.15 | Shuffle, TheHive 4, Cortex 3 |
 | `ZABBIX` | Debian 13 | 4 / 4-8 Go | 10.10.10.20 | Supervision de la plateforme (Zabbix 7.0) |
-
-Vue centrée sur la détection (schéma 1 des documentations) :
-
-![Architecture du lab : télémétrie, Wazuh, SOAR](docs/img/architecture-detection.png)
 
 ## Couverture et validation
 
