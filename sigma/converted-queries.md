@@ -45,7 +45,7 @@ faire du threat hunting rétroactif sur les alertes déjà ingérées :
 ```text
 Kerberoasting (T1558.003) :
   data.win.system.eventID:4769 and data.win.eventdata.ticketEncryptionType:"0x17"
-  and not data.win.eventdata.serviceName:*\$
+  and not data.win.eventdata.serviceName:*$
 
 AS-REP Roasting (T1558.004) :
   data.win.system.eventID:4768 and data.win.eventdata.preAuthType:"0"
@@ -53,7 +53,7 @@ AS-REP Roasting (T1558.004) :
 DCSync (T1003.006) :
   data.win.system.eventID:4662
   and data.win.eventdata.properties:(*1131f6aa* or *1131f6ad*)
-  and not data.win.eventdata.subjectUserName:*\$
+  and not data.win.eventdata.subjectUserName:*$
 
 Accès LSASS (T1003.001) :
   data.win.eventdata.targetImage:*lsass.exe

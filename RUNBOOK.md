@@ -2071,7 +2071,7 @@ indexer stocke `data.win.system.*` / `data.win.eventdata.*` (1re lettre des `eve
 minuscule — **même piège que §5.4**). Les requêtes ré-alignées, prêtes à coller dans **Discover**,
 sont dans `sigma/converted-queries.md`. Exemple (Kerberoasting) :
 ```text
-data.win.system.eventID:4769 and data.win.eventdata.ticketEncryptionType:"0x17" and not data.win.eventdata.serviceName:*\$
+data.win.system.eventID:4769 and data.win.eventdata.ticketEncryptionType:"0x17" and not data.win.eventdata.serviceName:*$
 ```
 
 **Étape 3 — convertir vers une règle Wazuh XML.** **Il n'existe pas de backend pySigma officiel
