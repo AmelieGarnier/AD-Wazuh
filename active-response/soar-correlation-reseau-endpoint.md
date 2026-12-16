@@ -1,16 +1,14 @@
 # SOAR — Corrélation multi-sources réseau ↔ endpoint (Shuffle)
 
-> **État (2026-12-14).** Fonctionne sur une **paire réelle** : un scan de ports puis un logon NTLM
-> depuis `10.10.10.100` ouvrent un case TheHive avec l'IP en observable et notifient Discord
-> (cases #273/#274, runs 22:26:42 et 22:26:44 : `get_net.found` et `get_auth.found` à `true`,
-> createcase/addobservable **201**, Discord **204**).
-> **Deux défauts observés en test** : (1) un run où `get_auth.found=false` a **quand même créé un
-> case** (#272, IP `10.10.10.1` = l'hôte, jamais de logon NTLM → **faux positif**) : la porte ET
-> n'était pas appliquée ; (2) **cases en double** pour une même paire, la purge par
-> `Delete cache value` échouant. Le correctif ci‑dessous (conditions posées **sur la branche** et
-> comparant les **valeurs**, clés « consommées » par un `Set` à `used`) est **à revalider** :
-> une paire → un seul case, un scan seul → aucun case.
-> Documenté aussi dans les deux documentations Word, §12.4 (Fig. 48 à 50).
+> **État (2026-12-16) : validé.** Une paire réelle (scan de ports puis logon NTLM depuis
+> `10.10.10.100`) ouvre **un seul** case TheHive avec l'IP en observable et notifie Discord
+> (case #289, run du logon 09:36:27 : `get_net.value=100190`, `get_auth.value=100160`, clés
+> consommées, createcase/addobservable **201**, Discord **204**). Les scans isolés de la même
+> matinée (09:28:53, 09:48:16) n'ouvrent **aucun** case.
+> Deux défauts relevés lors des premiers tests sont corrigés (détail §3) : le **faux positif #272**
+> (conditions posées sur le nœud au lieu de la branche) et les **doublons** #273/#274 puis #287/#288
+> (course entre les runs du scan et du logon).
+> Documenté aussi dans les deux documentations Word, §12.4 (Fig. 48 à 51).
 
 ## Pourquoi hors du moteur de règles (rappel RUNBOOK §8.2)
 
@@ -27,8 +25,8 @@ Wazuh 100190 (data.src_ip)   ─┐
 Wazuh 100160 (ipAddress)     ─┴─webhook──► Shuffle  ad-correlation-reseau-endpoint
    set_cache   recon_<IP>:<rule_id> = <rule_id>          (catégorie adcorr, TTL 300 s)
    get_net     recon_<IP>:100190      get_auth  recon_<IP>:100160
-   branche → createcase si  get_net.value = 100190  ET  get_auth.value = 100160
-        └─► TheHive (case + observable IP) · Discord · consommation des 2 clés (Set à "used")
+   branche si  get_net.value = 100190  ET  get_auth.value = 100160  ET  rule_id = 100160
+        └─► consommation des 2 clés (Set à "used") ─► TheHive (case + observable IP) ─► Discord
 ```
 
 **Pas de script.** L'IP n'existe que d'un côté selon la règle : la concaténation des deux
@@ -65,21 +63,29 @@ Dans ce lab, l'envoi en `https://…:3443` fonctionne (les runs arrivent bien av
 | **set_cache** (Shuffle Tools · Set cache value) | Category `adcorr` · Key `recon_<IP>:$exec.all_fields.rule.id` · Value `$exec.all_fields.rule.id` |
 | **get_net** (Get cache value) | Category `adcorr` · Key `recon_<IP>:100190` |
 | **get_auth** (Get cache value) | Category `adcorr` · Key `recon_<IP>:100160` |
-| **Branche** `get_auth → thehive_createcase` | **Deux conditions sur la flèche** (clic sur la branche) : `$get_net.value` equals `100190` · `$get_auth.value` equals `100160` |
+| **Branche** `get_auth → consume_net` | **Trois conditions sur la flèche** (clic sur la branche), toutes requises : `$get_net.value` equals `100190` · `$get_auth.value` equals `100160` · `$exec.rule_id` equals `100160` |
+| **consume_net / consume_auth** (Set cache value) | Category `adcorr` · Key `recon_<IP>:100190` / `recon_<IP>:100160` · Value `used` (avant la création du case) |
 | **thehive_createcase** (HTTP POST, Advanced) | `http://10.10.10.15:9000/api/v1/case` · `Content-Type: application/json` · `Authorization: Bearer <clé API>` · titre `Recon reseau -> acces AD — <IP>`, sévérité 3, tags T1046/T1550.002 |
 | **thehive_addobservable** (HTTP POST, Advanced) | `…/api/v1/case/$thehive_createcase.body._id/observable` · `{"dataType":"ip","data":"<IP>"}` |
 | **discord** (HTTP POST, Advanced) | `Content-Type: application/json` · `{"content":"Correlation reseau-endpoint : scan + logon NTLM depuis <IP> (<5 min). Case TheHive cree."}` |
-| **consume_net / consume_auth** (Set cache value) | Category `adcorr` · Key `recon_<IP>:100190` / `recon_<IP>:100160` · Value `used` |
 
-Chaînage : `Webhook → set_cache → get_net → get_auth →(conditions)→ thehive_createcase → thehive_addobservable → discord → consume_net → consume_auth`.
+Chaînage : `Webhook → set_cache → get_net → get_auth →(3 conditions)→ consume_net → consume_auth → thehive_createcase → thehive_addobservable → discord`.
 Administration Shuffle : **TTL de 300 s** sur la catégorie `adcorr` (Datastore), pour borner la
 fenêtre et faire expirer la moitié d'une attaque isolée.
 
 ### Pourquoi comparer les **valeurs** plutôt que `found`
 Après un case, les deux clés sont réécrites à `used` (le `Delete cache value` échoue dans cette
 version, voir plus bas). Une clé consommée reste « trouvée » (`found=true`) mais sa valeur n'est
-plus le rule_id : tester `value = 100190 / 100160` exclut une moitié déjà utilisée, donc **un seul
-case par paire**. Et une moitié jamais vue (scan sans logon) donne une valeur vide : **pas de case**.
+plus le rule_id : tester `value = 100190 / 100160` exclut une moitié déjà utilisée. Et une moitié
+jamais vue (scan sans logon) n'est pas trouvée : **pas de case**.
+
+### Pourquoi la 3e condition (`$exec.rule_id` = 100160) et la consommation **avant** le case
+Un run Shuffle dure environ **45 s** dans ce lab. Sans 3e condition, le run du **scan** relisait la
+clé du logon une fois celle-ci écrite par l'autre run, et chacun des deux runs ouvrait son case
+avant que l'un d'eux ait consommé les clés (#287/#288). Désormais seul le run du **logon** ferme la
+chaîne, ce qui reprend le sens de `100203` (un logon qui suit un scan), et les clés passent à `used`
+dès la porte franchie, ce qui ramène la fenêtre de course de ~40 s à quelques secondes. Une fenêtre
+résiduelle subsiste : le cache de Shuffle n'offre pas de lecture‑écriture atomique.
 
 ## 3. Pièges rencontrés (et corrigés)
 
@@ -91,19 +97,30 @@ case par paire**. Et une moitié jamais vue (scan sans logon) donne une valeur v
 - **`Delete cache value` échoue** (`Failed to get key … category 'adcorr'`) alors que `Get` trouve la clé
   → remplacé par un `Set` à `used` + TTL de catégorie.
 - **Porte ET non appliquée** : run 23:02:15 (scan de `10.10.10.1`), `get_auth.found=false` mais
-  createcase **201** → faux positif #272. Les conditions se posent **sur la branche** (la flèche entre
-  `get_auth` et `thehive_createcase`), pas dans le nœud.
+  createcase **201** → faux positif #272. Les conditions se posent **sur la branche** (la flèche),
+  pas dans le nœud. Vérifié ensuite : run du 15/12 12:25:02, même IP, `get_auth.found=false` →
+  `thehive_createcase` **SKIPPED** (« Minimum of one branch's conditions must be correct »).
+- **Source du faux positif** : `10.10.10.1` est l'hôte ; en affichant l'interface de Shuffle
+  (`10.10.10.15:3001`), le navigateur ouvre une rafale de connexions que la signature `9000003`
+  prend pour un balayage. Sans logon NTLM derrière, la porte ET l'écarte désormais.
+- **Doublons par course entre runs** : #287/#288 pour une seule paire (15/12, 12:30) → 3e condition
+  `$exec.rule_id` equals `100160` + consommation des clés avant le case.
 - Côté Wazuh/Suricata (RUNBOOK §8.2, §9.4) : signature de scan **interne** `9000003` (la `9000001` est
   `!$HOME_NET`), et champ `alert.signature` **sans** préfixe `data.` dans la règle `100190`.
 
-## 4. Revalidation (à faire)
+## 4. Validation (2026-12-16)
 
-Depuis `WIN-CLIENT` :
+Depuis `WIN-CLIENT`, après plus de 5 min sans test (TTL) :
 ```powershell
 $dc='10.10.10.5'
 3000..3030 | ForEach-Object { $c=New-Object Net.Sockets.TcpClient; try{[void]$c.ConnectAsync($dc,$_).Wait(80)}catch{}; $c.Dispose() }
-net use \\10.10.10.5\NETLOGON /user:LAB\a.garnier '<motdepasse>'
+net use \\10.10.10.5\NETLOGON /user:LAB\a.garnier *
 net use \\10.10.10.5\NETLOGON /delete
 ```
-Attendu : **un seul** nouveau case pour la paire ; puis un **scan seul** (sans logon) → **aucun** case,
-la branche étant marquée non satisfaite dans le run.
+(`*` : mot de passe saisi au prompt, jamais affiché ; « erreur système 5 » sans effet, le `4624` est
+journalisé.)
+
+Résultat : `100190` à 09:36:01 (Suricata, `10.10.10.100`), `100160` à 09:36:23 (SRV-AG,
+`ipAddress=10.10.10.100`, `a.garnier`) → run du logon 09:36:27 : les 3 conditions vraies, clés
+consommées, **un seul** case (#289) avec l'IP en observable, un seul message Discord. Les scans isolés
+de 09:28:53 et 09:48:16 n'ouvrent aucun case.
