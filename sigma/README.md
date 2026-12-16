@@ -42,10 +42,8 @@ Elastic/Lucene…), pas la génération de règles Wazuh XML. On fournit donc un
 maison, [`sigma_to_wazuh.py`](sigma_to_wazuh.py), pour les règles atomiques :
 
 ```bash
-python3 sigma_to_wazuh.py win_ad_*.yml > wazuh-generated-rules.xml
+python3 sigma_to_wazuh.py win_ad_*.yml > wazuh-generated-rules.xml   # ébauche à relire, non versionnée
 ```
-
-Sa sortie est versionnée dans [`wazuh-generated-rules.xml`](wazuh-generated-rules.xml).
 
 > **⭐ Le finding le plus instructif de tout le projet.** Les règles **auto-générées** sont
 > syntaxiquement correctes… mais **deux d'entre elles ne se déclencheraient jamais** en production :

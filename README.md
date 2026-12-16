@@ -1,220 +1,133 @@
 # AD Detection Lab — Windows • Sysmon • Wazuh • Active Directory
 
-Lab de detection engineering défensif : instrumenter des postes Windows avec **Sysmon**,
-centraliser les événements dans **Wazuh**, écrire des **règles de détection custom**, puis
-monter un **Active Directory** pour jouer et détecter des attaques AD classiques
-(Kerberoasting, DCSync, reconnaissance BloodHound) dans un environnement isolé et éthique.
+Lab de detection engineering **défensif** : instrumenter des postes Windows avec **Sysmon** et
+l'audit avancé, centraliser les événements dans **Wazuh**, écrire et valider des **règles de
+détection Active Directory** attaque par attaque, **corréler** les chaînes, puis brancher une
+**réponse encadrée** (Active Response + SOAR Shuffle / TheHive). Environnement isolé, comptes
+jetables, techniques jouées uniquement pour prouver la détection.
 
-Ce dépôt prolonge mes travaux précédents : il réutilise l'installation **Wazuh mono‑nœud**
-déjà documentée et la logique de **runbook opérationnel** rodée pendant mon stage DR chez
-Themis, et il ajoute la brique qui manquait à mes projets SOC : la **télémétrie Windows /
-Active Directory** et la **détection orientée AD**.
+## Documentation
 
-- 📘 Runbook opérationnel complet : [`RUNBOOK.md`](RUNBOOK.md)
-- 🧭 Étape 0 — installation détaillée : [`docs/00-installation.md`](docs/00-installation.md)
-- 🧱 Architecture du lab : [`docs/02-architecture.md`](docs/02-architecture.md)
-- 🎯 Cas d'usage de détection : [`docs/03-cas-usage-detection.md`](docs/03-cas-usage-detection.md)
-- ⚔️ Scénarios d'attaque, détection, corrélation : [`docs/06-scenarios-attaque.md`](docs/06-scenarios-attaque.md)
-- 📊 Dashboard Wazuh importable : [`dashboards/ad-detection-lab.ndjson`](dashboards/ad-detection-lab.ndjson)
-- ⏱️ Timeline / délai de détection : [`docs/07-timeline.md`](docs/07-timeline.md)
+| Document | Contenu |
+|---|---|
+| 📕 [`docs/detection-active-directory.docx`](docs/detection-active-directory.docx) | Documentation complète (FR) : démarche, règles, captures de validation, schémas |
+| 📘 [`docs/AG_Active-Directory-Detection.docx`](docs/AG_Active-Directory-Detection.docx) | Même documentation en anglais |
+| 📗 [`RUNBOOK.md`](RUNBOOK.md) | Runbook opérationnel : chaque commande, chaque incident et sa résolution |
 
----
+## Architecture
 
-## Positionnement : d'où je pars, ce qui est nouveau
-
-### Ce sur quoi ce projet s'appuie (déjà acquis)
-
-- **Wazuh mono‑nœud** : le serveur de ce lab reprend mon guide d'installation single‑node
-  (FIM, brute‑force). Le socle SIEM n'est pas à réapprendre, je le réemploie.
-- **Stack SOC complète** (Wazuh + Suricata + TheHive + Cortex + Shuffle) : j'ai déjà la
-  culture ingestion → détection → alerting → réponse. Ce lab se branchera naturellement sur
-  cette chaîne (TheHive/Shuffle en extension).
-- **Supervision Wazuh avec Zabbix** : je sais garder l'observabilité de la plateforme
-  elle‑même, ce qui reste valable ici.
-- **Runbooks DR (Themis, annexe C)** : la forme « document exécutable, commande + preuve,
-  incidents traités comme étapes normales » est directement transposée au `RUNBOOK.md`.
-- **Terraform / Kubernetes / Velero** : la discipline IaC, la reproductibilité et la
-  logique snapshot/restauration (Velero → snapshots d'hyperviseur pour rejouer les
-  scénarios, section 10 du runbook).
-
-### Ce qui est réellement nouveau
-
-- **Sysmon** : télémétrie EDR‑like (process, réseau, injection, accès LSASS, DNS) que mes
-  projets Wazuh précédents n'exploitaient pas.
-- **Windows Event Logs & audit avancé** : politique d'audit, journal Sécurité, corrélation
-  4624/4662/4768/4769/4728.
-- **Active Directory** : exploitation d'un contrôleur de domaine existant (`lab.local`),
-  jonction, comptes de service, droits de réplication, audit avancé.
-- **Détection AD spécifique** : signatures de Kerberoasting, DCSync, reconnaissance
-  BloodHound, mouvement latéral et persistence, mappées ATT&CK et corrélées en chaînes.
-
-### Pourquoi c'est une suite logique, pas une redite
-
-Mes publications Wazuh couvraient l'installation, une stack SOC Linux‑centrée et la
-supervision. Aucune n'attaquait le point le plus demandé en SOC réel : **la détection sur
-Windows et Active Directory**, qui représente l'essentiel des environnements d'entreprise.
-Ce lab comble ce manque en réutilisant mon socle plutôt qu'en le refaisant — c'est une
-montée en compétence ciblée (endpoint + identité) sur une base déjà maîtrisée.
-
----
-
-## Architecture (vue rapide)
-
-```
-                   Réseau isolé  10.10.10.0/24  (Host-Only vboxnet0, sans passerelle)
-   +----------------------------------------------------------------------------+
-   |                                                                            |
-   |   [WIN-CLIENT .100-200/DHCP]          [SRV-AG 10.10.10.5]                  |
-   |   Windows 10 (VM WIN10)                Windows Server 2022 (DC lab.local)  |
-   |   + Sysmon (télémétrie)                + AD DS / DNS / DHCP                |
-   |   + Agent Wazuh + Agent Zabbix         + Audit avancé + Agent Wazuh/Zabbix |
-   |          \                                     /                          |
-   |           \        eventchannel (1514/tcp)    /                           |
-   |            \                                 /                            |
-   |             +------> [WAZUH 10.10.10.10] <-----+----> [SOAR 10.10.10.15]   |
-   |                      Wazuh manager + indexer         TheHive / Cortex /    |
-   |                      + dashboard + Suricata (IDS)    Shuffle (case+SOAR)   |
-   |                      + Agent Zabbix                  + Agent Zabbix        |
-   |                                   ^                        ^               |
-   |                                   |    port 10050 (agents) |               |
-   |                                   +---------+    +---------+              |
-   |                                             |    |                         |
-   |                                     [ZABBIX 10.10.10.20]                   |
-   |                                     Debian 13 + Zabbix 7.0 + MariaDB       |
-   |                                     Supervision -> alertes Discord         |
-   +----------------------------------------------------------------------------+
-   DC = seul serveur DHCP du réseau isolé (DHCP VirtualBox désactivé).
-   Zabbix sur VM dédiée (indépendante des services qu'elle supervise).
-   Migration depuis le pont 192.168.1.0/24 documentée en RUNBOOK §2.1.
+```mermaid
+flowchart LR
+  subgraph NET["Réseau isolé 10.10.10.0/24 · Host-Only, sans route externe"]
+    WC["<b>WIN-CLIENT</b><br/>Windows 11 · hôte WIN11<br/>10.10.10.100 (DHCP)<br/>Sysmon + agent Wazuh"]
+    DC["<b>SRV-AG</b> · DC lab.local<br/>Windows Server 2022<br/>10.10.10.5<br/>AD DS · DNS · DHCP · audit avancé"]
+    WZ["<b>WAZUH</b> · 10.10.10.10<br/>manager · indexer · dashboard<br/>capteur Suricata (IDS)"]
+    SO["<b>SOAR</b> · 10.10.10.15<br/>Shuffle · TheHive 4 · Cortex 3"]
+    ZB["<b>ZABBIX</b> · 10.10.10.20<br/>supervision de la plateforme"]
+  end
+  DS(["Discord<br/>notifications"])
+  WC -- "agent · 1514/tcp" --> WZ
+  DC -- "agent · 1514/tcp" --> WZ
+  WC -. "trafic du lab, vu par Suricata" .-> DC
+  WZ -- "webhooks : niveau 15,<br/>100190 / 100160" --> SO
+  WZ -. "Active Response<br/>(simulation)" .-> DC
+  SO -- "cas + notification" --> DS
+  ZB -. "agents 10050" .-> WZ
+  ZB -.-> SO
+  ZB -. "alertes" .-> DS
+  classDef win fill:#EDF1E4,stroke:#6B8E4E,color:#232323
+  classDef dc fill:#E9EEF2,stroke:#3D6A8F,color:#232323
+  classDef core fill:#EFE8D6,stroke:#2E2E2E,color:#232323
+  classDef ext fill:#F7F0E0,stroke:#C98A2E,color:#232323
+  class WC,SO win
+  class DC dc
+  class WZ core
+  class ZB,DS ext
 ```
 
-Détail (rôles, ressources, flux) dans [`docs/02-architecture.md`](docs/02-architecture.md).
+| VM | OS | vCPU / RAM | IP | Rôle |
+|---|---|---|---|---|
+| `WIN-CLIENT` | Windows 11 (hôte `WIN11`) | 2 / 4 Go | 10.10.10.100-200 (DHCP) | Poste supervisé : Sysmon + agent Wazuh |
+| `SRV-AG` | Windows Server 2022 | 2 / 4 Go | 10.10.10.5 | Contrôleur de domaine `lab.local`, DNS, DHCP, audit avancé |
+| `WAZUH` | Ubuntu Server 22.04 | 2 / 6 Go | 10.10.10.10 | SIEM (manager, indexer, dashboard) + capteur Suricata |
+| `SOAR` | Debian (Docker) | 2 / 4 Go | 10.10.10.15 | Shuffle, TheHive 4, Cortex 3 |
+| `ZABBIX` | Debian 13 | 4 / 4-8 Go | 10.10.10.20 | Supervision de la plateforme (Zabbix 7.0) |
 
----
+Vue centrée sur la détection (schéma 1 des documentations) :
 
-## Plan par phases
+![Architecture du lab : télémétrie, Wazuh, SOAR](docs/img/architecture-detection.png)
 
-| Phase | Objectif | Tâches clés | Livrables | Critère de succès | Risques | Temps |
-|-------|----------|-------------|-----------|-------------------|---------|-------|
-| **P1 — Windows + Sysmon** | Instrumenter un poste | VM Win, install Sysmon, config, tests EID | Config Sysmon versionnée, captures | Événements 1/3/10 générés | Config Sysmon trop verbeuse | ~0,5 j |
-| **P2 — Wazuh + agent** | Centraliser les logs | Serveur mono‑nœud, agent, remontée channel | Serveur opérationnel, ossec.conf | Logs Sysmon visibles dans Discover | `vm.max_map_count`, ports | ~0,5 j |
-| **P3 — Règles de détection** | Détecter sur Windows | Règles 100100/100110, tests | `local_rules.xml`, preuves | Règles se déclenchent à la demande | XML invalide, faux positifs | ~1 j |
-| **P4 — Active Directory (V2)** | Ajouter l'identité | DC, jonction, audit avancé | GPO/auditpol, DC supervisé | 4768/4769 visibles | DNS/jonction | ~1 j |
-| **P5 — Scénarios AD (V2)** | Détecter des attaques AD | Kerberoasting, DCSync, BloodHound | Règles 100130/100140, tableau attaque→règle | Chaque scénario alerte | Périmètre éthique | ~1,5 j |
-| **P6 — SOC / contenu** | Valoriser | Validation bout‑en‑bout, doc, publication | README, guide LinkedIn/GitHub | Pipeline vert de bout en bout | Temps de rédaction | ~1 j |
+## Couverture et validation
 
----
+Chaque détection a été déclenchée par une attaque rejouée dans le lab et l'alerte observée.
 
-## Cas d'usage de détection (résumé)
+| Technique | ATT&CK | Règle | Statut |
+|---|---|---|---|
+| Reconnaissance de l'annuaire | T1087 | `100120` | ✅ |
+| Kerberoasting | T1558.003 | `100130` | ✅ |
+| AS-REP Roasting | T1558.004 | `100131` | ✅ |
+| DCSync | T1003.006 | `100140` | ✅ |
+| Vol de mémoire LSASS | T1003.001 | `100110` | ✅ |
+| Injection CreateRemoteThread | T1055 | `100111` | ✅ |
+| Logon réseau NTLM (candidat PtH) | T1550.002 | `100160` | ✅ |
+| Service de type PsExec | T1021.002 | `100161` (réhausse `61138`) | ✅ |
+| Tâche planifiée | T1053.005 | `100170` | ✅ |
+| Clé Run | T1547.001 | `100171` (réhausse `92300`) | ✅ |
+| Effacement du journal Security | T1070.001 | `100180` (réhausse `63103`) | ✅ |
+| Scan de ports interne (Suricata) | T1046 | `100190` | ✅ |
+| PowerShell encodé · bruteforce · ajout Domain Admins | T1059.001 · T1110 · T1098 | natives `92057` · `60204` · `60159` | ✅ |
+| Golden Ticket | T1558.001 | précurseur DCSync `100140` | 📄 documenté |
 
-| Niveau | Cas d'usage | Logs nécessaires | Valeur démonstrative |
-|--------|-------------|------------------|----------------------|
-| Début | PowerShell encodé | Sysmon EID 1 | Montre la chaîne complète log→règle→alerte |
-| Début | Création/suppression de service suspect | Sysmon EID 1 / EID 13 | Persistance basique |
-| Intermédiaire | Accès mémoire LSASS | Sysmon EID 10 | Vol d'identifiants (T1003.001) |
-| Intermédiaire | Reconnaissance de l'annuaire (type BloodHound) | Security 4662 (SACL), comptes machine exclus | Tout accès annuaire par un compte réel — signal large à trier, pas un seuil de volume |
-| Avancé | Kerberoasting | Security 4769 (RC4) | Détection ciblée AD (T1558.003) |
-| Avancé | DCSync | Security 4662 + GUID réplication | Attaque identité haut niveau (T1003.006) |
-| Avancé | Mouvement latéral (logon NTLM, candidat PtH) | Security 4624 type 3 NTLM / 7045 | Logon réseau NTLM à investiguer et service distant de type PsExec (T1550.002 / T1021.002) |
-| Avancé | Persistence (tâche/service, Golden Ticket) | Security 4698/4728, Sysmon 13 | Maintien d'accès (T1053.005 / T1558.001) |
-| Avancé | Chaînes corrélées (recon→kerberoast, dcsync→persist) | Règles composites 100200+ | Valeur SOC : la chaîne, pas l'alerte isolée |
+**Corrélations.** Trois chaînes sont corrélées dans Wazuh (`100200` recon → Kerberoasting,
+`100201` Kerberoasting → latéral, `100202` DCSync → persistance, niveaux 14 à 15). La chaîne
+multi-sources réseau ↔ endpoint (`100203`) ne se forme pas dans le moteur de règles (deux agents,
+champs d'IP différents) : elle est **réalisée et validée dans Shuffle**, une paire scan + logon
+NTLM depuis la même IP ouvrant un seul case TheHive.
 
-Détail, corrélation, durcissement et mapping ATT&CK dans
-[`docs/03-cas-usage-detection.md`](docs/03-cas-usage-detection.md) et
-[`docs/06-scenarios-attaque.md`](docs/06-scenarios-attaque.md).
+![Chaîne d'attaque AD et corrélation des règles](docs/img/correlation-chaines.png)
 
-### Statut de validation (conditions réelles)
+![Corrélation réseau ↔ endpoint portée par Shuffle](docs/img/correlation-soar.png)
 
-| Technique | Règle déclenchée | Statut |
-|-----------|------------------|--------|
-| Reconnaissance AD | `100120` (custom) | ✅ validé |
-| Kerberoasting | `100130` (custom) | ✅ validé |
-| AS-REP Roasting | `100131` (custom) | ✅ validé (T1558.004, `preAuthType=0`) |
-| DCSync | `100140` (custom) | ✅ validé (compte à faible privilège) |
-| **Corrélation DCSync→persistence** | `100202` (custom) | ✅ **validé — pièce maîtresse** |
-| **Corrélation recon→Kerberoasting** | `100200` (custom) | ✅ validé (niveau 14) |
-| **Corrélation Kerberoasting→latéral** | `100201` (custom) | ✅ validé (niveau 14) |
-| Persistence (tâche planifiée) | `100170` (custom) | ✅ validé |
-| Persistence (clé Run) | `100171` (custom, via `if_sid 92300`) | ✅ validé — réhausse la native `92300` (niveau 0) |
-| Ajout à Domain Admins | `60159` (**native**) | ✅ détecté par le natif |
-| PowerShell encodé / dépôt suspect | `92057` / `92213` (**natives**) | ✅ détecté par le natif |
-| Bruteforce / password spraying | `60204` (**native**) | ✅ détecté par le natif (T1110) |
-| Effacement journal Security | `100180` (custom, via `63103`) | ✅ validé — réhausse la native `63103` (T1070.001) |
-| Accès LSASS | `100110` (custom) | ✅ validé — après avoir levé la défense en profondeur (Defender + Tamper Protection + RunAsPPL) et ajouté ProcessAccess lsass à Sysmon |
-| Mouvement latéral (logon NTLM, candidat PtH) | `100160` (custom) | ✅ validé sur un logon NTLM réseau par IP (`net use` + mot de passe, pas un hash rejoué) — candidat PtH, pas une preuve ; PsExec→DC bloqué, contourné |
-| Mouvement latéral (service PsExec) | `100161` (custom, via `if_sid 61138`) | ✅ validé — `7045` canal System, réhausse la native `61138` |
+**Réponse.** Les alertes de niveau 15 (`100140`, `100202`) déclenchent une Active Response
+(`disable-ad-user`, en simulation par défaut) protégée par un garde-fou qui refuse tout compte
+privilégié, et un triage SOAR (case TheHive + notification).
 
-**Deux findings clés** issus de la validation (détaillés dans
-[`docs/05-publication.md`](docs/05-publication.md) et le RUNBOOK §5.4/§5.5) :
-- **Custom vs natif** : les règles custom n'apportent de valeur unique que là où le ruleset
-  natif Wazuh est absent (AD, corrélation) ; sur l'endpoint générique, les natives suffisent.
-  Corollaire : matcher les groupes AD par **SID/RID**, pas par nom localisé. Cas limite
-  instructif — la clé Run (`100171`) : la native `92300` existe mais en **niveau 0** ; on la
-  **réhausse** via `if_sid` au lieu de la concurrencer (une custom sœur perd la branche).
-- **Défense en profondeur LSASS** : le credential dumping est neutralisé par **trois** couches
-  Windows (Defender, Tamper Protection, RunAsPPL) *avant* le SIEM — argument défensif concret.
+![Réponse à une alerte de niveau 15](docs/img/reponse-niveau-15.png)
 
----
+## Enseignements
+
+- **Le custom n'a de valeur que là où le natif est absent** : Active Directory et corrélation.
+  Sur l'endpoint générique, les natives l'emportent ; une native trop discrète se **réhausse**
+  via `if_sid` plutôt que d'être concurrencée.
+- **Matcher par identifiant stable**, jamais par libellé traduit : groupes par RID, sous-catégories
+  d'audit par GUID (environnement Windows en français).
+- **La donnée arrive presque toujours, c'est la règle qui vise mal** : mauvais champ, mauvais
+  canal, audit absent. On vérifie d'abord que l'événement source existe.
 
 ## Structure du dépôt
 
 ```
 AD-Wazuh/
-├── README.md                     # Ce fichier : présentation, positionnement, architecture
-├── RUNBOOK.md                    # Runbook opérationnel exécutable (sections 1→10)
+├── README.md
+├── RUNBOOK.md                      # Runbook opérationnel exécutable
 ├── docs/
-│   ├── 00-installation.md        # Étape 0 : quoi installer, quand, où, versions, validation
-│   ├── 02-architecture.md        # Schéma détaillé, rôles VM, ressources, flux réseau
-│   ├── 03-cas-usage-detection.md # Cas d'usage classés + mapping ATT&CK
-│   ├── 05-publication.md         # Recruteur, pitch, posts LinkedIn/GitHub
-│   ├── 06-scenarios-attaque.md   # Scénarios, sources, corrélation, durcissement, MITRE
-│   └── 07-timeline.md            # Gabarit timeline + mesure du délai de détection
-├── dashboards/
-│   ├── ad-detection-lab.ndjson   # Dashboard Wazuh importable (Saved Objects)
-│   └── README.md                 # Procédure d'import et de vérification
-├── sysmon/
-│   └── sysmonconfig.xml          # Config Sysmon de référence (à versionner/ajuster)
+│   ├── detection-active-directory.docx      # Documentation FR
+│   ├── AG_Active-Directory-Detection.docx   # Documentation EN
+│   └── img/                        # Schémas utilisés dans ce README
 ├── wazuh/
-│   ├── rules/local_rules.xml     # Règles de détection custom (IDs 100100+)
-│   ├── decoders/local_decoder.xml# Décodeurs custom (minimal, Windows décodé nativement)
-│   └── agent/ossec.conf.snippet  # Bloc localfile pour la remontée Sysmon/Security
-├── sigma/                        # Couche Sigma portable (atomique) + stratégie hybride
-│   ├── win_ad_*.yml              # Kerberoasting, AS-REP, DCSync, LSASS, clé Run, log-clear
-│   └── README.md                 # Correspondance Sigma↔Wazuh, conversion pySigma
-├── mitre/                        # Couverture ATT&CK
-│   ├── attack-navigator-layer.json # Heatmap à charger dans MITRE ATT&CK Navigator
-│   └── README.md                 # Légende et techniques couvertes
-├── active-response/              # Détection → réponse, branché sur la stack SOAR (§9-10)
-│   ├── disable-ad-user.ps1       # AR : désactive le compte incriminé sur le DC (DRY-RUN par défaut)
-│   ├── ad-soar.conf              # Blocs intégration Shuffle + Active Response
-│   ├── soar-correlation-reseau-endpoint.md # Corrélation scan Suricata ↔ logon NTLM dans Shuffle (validée)
-│   ├── shuffle/                  # Export du workflow (nettoyé) + sanitize-workflow.py
-│   └── README.md                 # Flux Wazuh→Shuffle→TheHive/Cortex + réponse identité
-├── suricata/
-│   └── threshold.config          # Exclusions Suricata assumées (suppress), commentées
-├── scripts/
-│   ├── install-sysmon.ps1        # Install + config Sysmon
-│   ├── setup-dc.ps1              # Config DC idempotente (audit par GUID, svc_sql RC4)
-│   ├── healthcheck-dc.ps1        # Vérif lecture seule de l'état du DC
-│   └── validate-pipeline.ps1     # Vérifie services + config Sysmon complète + canaux
-└── screenshots/
-    └── README.md                 # Liste des captures à prendre et où les insérer
+│   ├── rules/local_rules.xml       # Règles custom (100100 → 100203)
+│   └── agent/ossec.conf.snippet    # Collecte des canaux Sysmon / Security
+├── sysmon/sysmonconfig.xml         # Configuration Sysmon de référence
+├── suricata/threshold.config       # Exclusion assumée (9000003 pour l'hôte d'administration)
+├── scripts/                        # Install Sysmon, config DC idempotente, contrôles
+├── dashboards/                     # Dashboard Wazuh importable + procédure
+├── sigma/                          # Règles Sigma portables + convertisseur vers Wazuh
+├── mitre/                          # Couche ATT&CK Navigator
+└── active-response/                # Active Response, intégration SOAR, corrélation Shuffle
+    └── shuffle/                    # Export nettoyé du workflow + script de nettoyage
 ```
-
-Arborescence pensée dans la continuité de mes dépôts Wazuh existants (docs numérotées,
-configs versionnées, scripts séparés, captures traçées).
-
----
 
 ## Périmètre et éthique
 
-Lab **défensif** uniquement. Les techniques offensives de la section 7 du runbook sont
-jouées en réseau isolé, sur des comptes jetables, contre des machines qui m'appartiennent,
-dans le seul but de valider la détection. Aucun usage hors de ce cadre.
-
----
-
-## Versions du projet
-
-- **V1** : `WIN-CLIENT` + Sysmon + `WAZUH` + règles Windows de base.
-- **V2** : ajout de `SRV-AG` (Active Directory) + audit avancé + scénarios AD.
+Lab **défensif** uniquement : réseau isolé, comptes jetables, machines qui m'appartiennent.
+Les techniques offensives servent exclusivement à valider la détection.

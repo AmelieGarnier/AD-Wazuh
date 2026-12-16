@@ -20,6 +20,9 @@ ne joint pas ces deux schémas ; Shuffle les joint sur une **clé commune : l'IP
 
 ## Principe
 
+![Corrélation réseau ↔ endpoint portée par Shuffle](../docs/img/correlation-soar.png)
+
+
 ```
 Wazuh 100190 (data.src_ip)   ─┐
 Wazuh 100160 (ipAddress)     ─┴─webhook──► Shuffle  ad-correlation-reseau-endpoint

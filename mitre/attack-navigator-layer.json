@@ -2,7 +2,7 @@
   "name": "AD Detection Lab - Couverture de detection",
   "versions": { "attack": "19", "navigator": "5.1.0", "layer": "4.5" },
   "domain": "enterprise-attack",
-  "description": "Couverture de detection du lab AD (Windows + Sysmon + Wazuh). Vert = regle custom validee en live ; Bleu = couvert par le ruleset natif Wazuh ; Ambre = documente (non detectable directement, defendu par le precurseur). Voir RUNBOOK et docs/07-timeline.md.",
+  "description": "Couverture de detection du lab AD (Windows + Sysmon + Wazuh). Vert = regle custom validee en live ; Bleu = couvert par le ruleset natif Wazuh ; Ambre = documente (non detectable directement, defendu par le precurseur). Voir RUNBOOK et documentations Word (docs/).",
   "sorting": 0,
   "layout": { "layout": "side", "showID": true, "showName": true },
   "hideDisabled": false,

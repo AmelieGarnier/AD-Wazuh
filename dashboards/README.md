@@ -43,5 +43,3 @@ utilisé est `timestamp`.
 - **Plage de temps** : le dashboard s'ouvre sur `now-24h → now` ; élargir si les tests sont
   plus anciens.
 
-`[CAPTURE]` — `11-securityevents-volumetrie.png` : ce dashboard rempli après une session de
-tests, à insérer en preuve de bout‑en‑bout (RUNBOOK §8).
