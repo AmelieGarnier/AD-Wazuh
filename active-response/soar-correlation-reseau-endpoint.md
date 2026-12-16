@@ -105,6 +105,10 @@ résiduelle subsiste : le cache de Shuffle n'offre pas de lecture‑écriture at
   prend pour un balayage. Sans logon NTLM derrière, la porte ET l'écarte désormais.
   Pour supprimer aussi ce bruit en amont, `9000003` est exclue pour cette seule IP dans
   `suricata/threshold.config` (RUNBOOK §9.4, à valider en live).
+- **Clés orphelines sans catégorie** : des clés `recon_*` écrites lors des premiers tests (avant de
+  fixer `adcorr`) restent dans le Datastore avec une catégorie vide, et `get_auth` (catégorie
+  `adcorr`) les renvoie quand même (constaté le 16/12 à 11:19 : `recon_10.10.10.100:100160`, créée
+  le 14/12). Le TTL de la catégorie `adcorr` ne les touche pas. Les purger dans Admin → Datastore.
 - **Doublons par course entre runs** : #287/#288 pour une seule paire (15/12, 12:30) → 3e condition
   `$exec.rule_id` equals `100160` + consommation des clés avant le case.
 - Côté Wazuh/Suricata (RUNBOOK §8.2, §9.4) : signature de scan **interne** `9000003` (la `9000001` est
