@@ -10,20 +10,20 @@ Plage par défaut : 7 derniers jours.
 | Zone | Panneau | Type | Contenu |
 |---|---|---|---|
 | En-tête | Bandeau | Markdown | Périmètre, barème de sévérité, règles qui arment la réponse |
-| Indicateurs | Alertes | Metric | Nombre total d'alertes |
-| | Haute sévérité | Metric | Alertes de niveau ≥ 12, en rouge dès qu'il y en a une |
-| | Chaînes corrélées | Metric | Alertes `100200` à `100203`, en rouge dès qu'il y en a une |
-| | Agents concernés | Metric | Nombre d'agents distincts |
-| Tendance | Chronologie par sévérité | Histogramme empilé | Alertes dans le temps, par tranche de sévérité |
+| Indicateurs | 6 tuiles pleines | TSVB (metric) | Alertes · Critiques (15) · Haute sévérité (12-14) · Chaînes corrélées · Techniques MITRE distinctes · Agents ; les tuiles Critiques, Haute et Chaînes restent ardoise à 0 et se colorent (rouge, orange, violet) dès qu'une alerte apparaît |
+| Tendance | Chronologie par sévérité | Aires empilées | Alertes dans le temps, par tranche de sévérité |
 | | Répartition par sévérité | Donut | Faible 0-6 · Moyenne 7-11 · Haute 12-14 · Critique 15 |
+| MITRE | Tactiques × agents | Carte de chaleur | Quelle tactique, sur quel agent, avec quelle intensité |
+| | Techniques observées | Nuage de mots | Techniques MITRE, taille proportionnelle au nombre d'alertes |
 | Détections | Règles les plus déclenchées | Table | Règle, description, niveau, nombre |
-| | Tactiques MITRE ATT&CK | Barres horizontales | Alertes par tactique |
 | | Techniques MITRE ATT&CK | Table | Identifiant, nom de la technique, nombre |
-| | Alertes par agent | Barres horizontales | Alertes par agent Wazuh |
 | Journal | Dernières alertes de sévérité haute | Recherche enregistrée | Agent, règle, niveau, description, MITRE, triés du plus récent |
 
-Couleurs de sévérité fixes dans tous les panneaux : vert (faible), jaune (moyenne), orange (haute),
-rouge (critique), selon le barème de niveaux Wazuh.
+Couleurs de sévérité fixes : vert (faible), jaune (moyenne), orange (haute), rouge (critique).
+
+**Rendu « mur de SOC »** : activer le thème sombre de Wazuh (☰ → Dashboards Management →
+Advanced settings → `theme:darkMode` → activé, puis recharger la page). Les tuiles et la carte de
+chaleur sont conçues pour ressortir sur fond sombre comme sur fond clair.
 
 ## Import
 
@@ -34,15 +34,16 @@ rouge (critique), selon le barème de niveaux Wazuh.
 4. Ouvrir **Dashboard → « AD Detection Lab - Vue SOC »**.
 
 Ciblé pour **Wazuh 4.9 / OpenSearch Dashboards** (lignée Kibana 7.10). Champ temps : `timestamp`.
-Les objets de l'ancienne version qui ne sont plus utilisés (`AD Detection Lab - Alertes par niveau`,
-`AD Detection Lab - Alertes par regle`) peuvent être supprimés dans Saved Objects.
+Les objets des versions précédentes qui ne sont plus utilisés peuvent être supprimés dans Saved
+Objects : `AD Detection Lab - Alertes par niveau`, `AD Detection Lab - Alertes par regle`,
+`AD Lab - KPI …` (4 objets), `AD Lab - Tactiques MITRE ATT&CK`, `AD Lab - Alertes par agent`.
 
 ## Vérification
 
 - Déclencher une règle (ex. une requête LDAP pour `100120`) et rafraîchir : indicateurs et
   chronologie bougent.
-- Jouer un DCSync (`100140`, niveau 15) : « Haute sévérité » passe au rouge, l'alerte apparaît en
-  tête du journal et la tranche « Critique » dans la chronologie.
+- Jouer un DCSync (`100140`, niveau 15) : la tuile « Critiques » passe au rouge, l'alerte apparaît
+  en tête du journal et la tranche « Critique » dans la chronologie.
 
 ## Ajustements courants
 
