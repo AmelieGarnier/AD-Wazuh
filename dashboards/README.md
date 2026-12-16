@@ -11,12 +11,11 @@ Plage par défaut : 7 derniers jours.
 |---|---|---|---|
 | En-tête | Bandeau | Markdown | Périmètre, barème de sévérité, règles qui arment la réponse |
 | Indicateurs | 6 tuiles pleines | TSVB (metric) | Alertes · Critiques (15) · Haute sévérité (12-14) · Chaînes corrélées · Techniques MITRE distinctes · Agents ; les tuiles Critiques, Haute et Chaînes restent ardoise à 0 et se colorent (rouge, orange, violet) dès qu'une alerte apparaît |
-| Tendance | Chronologie par sévérité | Aires empilées | Alertes dans le temps, par tranche de sévérité |
+| Tendance | Chronologie par sévérité | Barres empilées | Alertes dans le temps, par tranche de sévérité |
 | | Répartition par sévérité | Donut | Faible 0-6 · Moyenne 7-11 · Haute 12-14 · Critique 15 |
 | MITRE | Tactiques × agents | Carte de chaleur | Quelle tactique, sur quel agent, avec quelle intensité |
 | | Techniques observées | Nuage de mots | Techniques MITRE, taille proportionnelle au nombre d'alertes |
-| Détections | Règles les plus déclenchées | Table | Règle, description, niveau, nombre |
-| | Techniques MITRE ATT&CK | Table | Identifiant, nom de la technique, nombre |
+| Détections | Règles les plus déclenchées | Table | Règle, description, niveau, technique MITRE, nombre |
 | Journal | Dernières alertes de sévérité haute | Recherche enregistrée | Agent, règle, niveau, description, MITRE, triés du plus récent |
 
 Couleurs de sévérité fixes : vert (faible), jaune (moyenne), orange (haute), rouge (critique).
@@ -36,7 +35,8 @@ chaleur sont conçues pour ressortir sur fond sombre comme sur fond clair.
 Ciblé pour **Wazuh 4.9 / OpenSearch Dashboards** (lignée Kibana 7.10). Champ temps : `timestamp`.
 Les objets des versions précédentes qui ne sont plus utilisés peuvent être supprimés dans Saved
 Objects : `AD Detection Lab - Alertes par niveau`, `AD Detection Lab - Alertes par regle`,
-`AD Lab - KPI …` (4 objets), `AD Lab - Tactiques MITRE ATT&CK`, `AD Lab - Alertes par agent`.
+`AD Lab - KPI …` (4 objets), `AD Lab - Tactiques MITRE ATT&CK`, `AD Lab - Alertes par agent`,
+`AD Lab - Techniques MITRE ATT&CK`.
 
 ## Vérification
 
