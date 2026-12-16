@@ -1,0 +1,56 @@
+Copyright (c) 2026 Amélie Garnier
+Tous droits réservés / All rights reserved.
+
+================================================================================
+FRANÇAIS
+================================================================================
+
+L'ensemble du contenu de ce dépôt et des documentations associées est l'œuvre
+d'Amélie Garnier et est protégé par le droit d'auteur : règles de détection,
+configurations, scripts, workflows, tableaux de bord, schémas, captures d'écran,
+RUNBOOK et documentations (FR et EN), y compris les fichiers
+docs/detection-active-directory.docx et docs/AG_Active-Directory-Detection.docx.
+
+Aucune licence n'est accordée. Sans autorisation écrite préalable de l'autrice,
+il est interdit de reproduire, copier, diffuser, publier, modifier, adapter,
+traduire, vendre ou réutiliser tout ou partie de ce contenu, à quelque fin que
+ce soit, y compris pour l'entraînement ou l'alimentation de systèmes
+d'intelligence artificielle.
+
+Seule la consultation est autorisée, à titre d'évaluation du travail de
+l'autrice (recrutement, revue de portfolio, entretien), sans conservation ni
+rediffusion.
+
+Les noms de produits et marques cités (Microsoft, Windows, Active Directory,
+Sysmon, Wazuh, Suricata, Shuffle, TheHive, Cortex, Discord, Zabbix, MITRE
+ATT&CK, Sigma…) appartiennent à leurs détenteurs respectifs. Les outils tiers
+utilisés dans le lab restent soumis à leurs propres licences ; ils ne sont pas
+redistribués dans ce dépôt.
+
+Pour toute demande d'autorisation : contacter l'autrice via son profil GitHub.
+
+================================================================================
+ENGLISH
+================================================================================
+
+All content in this repository and in the related documentation is the work
+of Amélie Garnier and is protected by copyright: detection rules,
+configurations, scripts, workflows, dashboards, diagrams, screenshots, RUNBOOK
+and documentation (FR and EN), including the files
+docs/detection-active-directory.docx and docs/AG_Active-Directory-Detection.docx.
+
+No licence is granted. Without the author's prior written permission, you may
+not reproduce, copy, distribute, publish, modify, adapt, translate, sell or
+reuse any part of this content, for any purpose, including training or feeding
+artificial intelligence systems.
+
+Viewing is permitted solely to evaluate the author's work (recruitment,
+portfolio review, interview), without retaining or redistributing it.
+
+Product names and trademarks mentioned (Microsoft, Windows, Active Directory,
+Sysmon, Wazuh, Suricata, Shuffle, TheHive, Cortex, Discord, Zabbix, MITRE
+ATT&CK, Sigma…) belong to their respective owners. Third-party tools used in
+the lab remain subject to their own licences; they are not redistributed in
+this repository.
+
+For any permission request: contact the author through her GitHub profile.

@@ -100,3 +100,11 @@ AD-Wazuh/
 
 Lab **défensif** uniquement : réseau isolé, comptes jetables, machines qui m'appartiennent.
 Les techniques offensives servent exclusivement à valider la détection.
+
+## Licence
+
+© 2026 Amélie Garnier. **Tous droits réservés.** Le contenu de ce dépôt et les deux documentations
+(règles, scripts, configurations, schémas, captures, RUNBOOK, documents Word FR et EN) est
+protégé par le droit d'auteur. Consultation autorisée pour évaluer le travail ; toute
+reproduction, diffusion, modification ou réutilisation sans autorisation écrite est interdite.
+Détails dans [LICENSE](LICENSE).
