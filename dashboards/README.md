@@ -1,45 +1,53 @@
-# Dashboard Wazuh — AD Detection Lab
+# Dashboard Wazuh — AD Detection Lab (vue SOC)
 
-Export prêt à importer (`ad-detection-lab.ndjson`) : une vue SOC dédiée aux détections AD
-du lab. Cinq panneaux, tous filtrés globalement sur
-`rule.groups:adlab or rule.id:(92057 or 92213 or 60159 or 60204)` — c'est-à-dire **toutes** les
-détections du lab : les règles custom (groupe `adlab` porté par `../wazuh/rules/local_rules.xml`)
-**et** les règles natives Wazuh qui « gagnent » sur certaines techniques (PowerShell `92057`,
-dropper `92213`, Domain Admins `60159`, bruteforce `60204`) :
+Export prêt à importer (`ad-detection-lab.ndjson`) : une vue SOC des détections Active Directory du
+lab. Le dashboard est filtré globalement sur
+`rule.groups:adlab or rule.id:(92057 or 92213 or 60159 or 60204)`, c'est-à-dire les règles custom
+du lab (groupe `adlab`, `../wazuh/rules/local_rules.xml`) et les natives Wazuh qui couvrent certaines
+techniques (PowerShell `92057`, dépôt d'exécutable `92213`, Domain Admins `60159`, bruteforce `60204`).
+Plage par défaut : 7 derniers jours.
 
-| Panneau | Type | Contenu |
-|---------|------|---------|
-| Total alertes AD | Metric | Compteur global des alertes du lab |
-| Alertes AD dans le temps | Histogramme daté | Évolution sur 24 h (délai/rythme de détection) |
-| Alertes par règle | Donut | Répartition par `rule.id` (100100 → 100202) |
-| Alertes par niveau | Barres | Répartition par `rule.level` (3‑5 / 8‑10 / 12 / 14‑15) |
-| Techniques MITRE ATT&CK | Table | Comptage par `rule.mitre.id` |
+| Zone | Panneau | Type | Contenu |
+|---|---|---|---|
+| En-tête | Bandeau | Markdown | Périmètre, barème de sévérité, règles qui arment la réponse |
+| Indicateurs | Alertes | Metric | Nombre total d'alertes |
+| | Haute sévérité | Metric | Alertes de niveau ≥ 12, en rouge dès qu'il y en a une |
+| | Chaînes corrélées | Metric | Alertes `100200` à `100203`, en rouge dès qu'il y en a une |
+| | Agents concernés | Metric | Nombre d'agents distincts |
+| Tendance | Chronologie par sévérité | Histogramme empilé | Alertes dans le temps, par tranche de sévérité |
+| | Répartition par sévérité | Donut | Faible 0-6 · Moyenne 7-11 · Haute 12-14 · Critique 15 |
+| Détections | Règles les plus déclenchées | Table | Règle, description, niveau, nombre |
+| | Tactiques MITRE ATT&CK | Barres horizontales | Alertes par tactique |
+| | Techniques MITRE ATT&CK | Table | Identifiant, nom de la technique, nombre |
+| | Alertes par agent | Barres horizontales | Alertes par agent Wazuh |
+| Journal | Dernières alertes de sévérité haute | Recherche enregistrée | Agent, règle, niveau, description, MITRE, triés du plus récent |
+
+Couleurs de sévérité fixes dans tous les panneaux : vert (faible), jaune (moyenne), orange (haute),
+rouge (critique), selon le barème de niveaux Wazuh.
 
 ## Import
 
 1. Dashboard Wazuh → menu ☰ → **Dashboards Management** → **Saved Objects**.
-2. **Import** → sélectionner `ad-detection-lab.ndjson` → **Import**.
-3. Si l'import demande de résoudre une référence d'index, choisir l'index pattern
-   **`wazuh-alerts-*`** (celui par défaut de Wazuh). Les visualisations le référencent par
-   son identifiant standard `wazuh-alerts-*`.
-4. Ouvrir **Dashboard → « AD Detection Lab - Detection AD »**.
+2. **Import** → `ad-detection-lab.ndjson` → cocher **Check for existing objects** puis
+   **Automatically overwrite conflicts** → **Import**.
+3. Si une référence d'index est demandée, choisir **`wazuh-alerts-*`**.
+4. Ouvrir **Dashboard → « AD Detection Lab - Vue SOC »**.
 
-Ciblé pour **Wazuh 4.9 / OpenSearch Dashboards** (lignée Kibana 7.10). Le champ temps
-utilisé est `timestamp`.
+Ciblé pour **Wazuh 4.9 / OpenSearch Dashboards** (lignée Kibana 7.10). Champ temps : `timestamp`.
+Les objets de l'ancienne version qui ne sont plus utilisés (`AD Detection Lab - Alertes par niveau`,
+`AD Detection Lab - Alertes par regle`) peuvent être supprimés dans Saved Objects.
 
 ## Vérification
 
-- Déclencher une règle (ex. RUNBOOK §5.1, PowerShell encodé) et rafraîchir : le compteur et
-  l'histogramme bougent.
-- Jouer un scénario AD (RUNBOOK §7) : la table MITRE fait apparaître la technique
-  correspondante (T1558.003, T1003.006, …).
+- Déclencher une règle (ex. une requête LDAP pour `100120`) et rafraîchir : indicateurs et
+  chronologie bougent.
+- Jouer un DCSync (`100140`, niveau 15) : « Haute sévérité » passe au rouge, l'alerte apparaît en
+  tête du journal et la tranche « Critique » dans la chronologie.
 
 ## Ajustements courants
 
-- **Un panneau reste vide** : vérifier que le filtre `rule.groups:adlab` correspond bien au
-  groupe de tes règles (attribut `name` du `<group>` dans `local_rules.xml`).
-- **Terms sur `rule.level` en échec** : `rule.level` est numérique (long) dans Wazuh, l'agg
-  `terms` fonctionne ; si besoin, basculer l'agg sur `rule.level` en histogramme d'intervalle.
-- **Plage de temps** : le dashboard s'ouvre sur `now-24h → now` ; élargir si les tests sont
-  plus anciens.
-
+- **Un panneau reste vide** : vérifier la plage de temps et que le groupe `adlab` correspond bien
+  à l'attribut `name` des `<group>` de `local_rules.xml`.
+- **Libellés de sévérité affichés « 0 to 7 »** au lieu de « Faible (0-6) » : la version installée
+  ignore les libellés d'intervalle ; les données restent justes. Les renommer dans l'éditeur de la
+  visualisation (agrégation *Range* → *Label*).
