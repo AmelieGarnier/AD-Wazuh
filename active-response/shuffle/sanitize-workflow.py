@@ -9,6 +9,7 @@ Ce qui est masqué :
   - en-têtes d'authentification       Bearer <...> / Basic <...>    -> Bearer <API_KEY>
   - toute clé dont le nom évoque un secret (apikey, token, password, secret, authorization,
     public_authorization...) et tout paramètre d'action Shuffle portant un tel nom
+  - identifiant du webhook réutilisé comme id du nœud déclencheur -> UUID fictif cohérent
   - champs d'identité de l'instance (owner, org_id, execution_org, adresses e-mail)
 
 Le script affiche ensuite sur stderr les chaînes qui ressemblent encore à un jeton
@@ -42,11 +43,14 @@ def walk(node):
     if isinstance(node, dict):
         # paramètre d'action Shuffle : {"name": "apikey", "value": "..."}
         name = node.get('name')
-        if isinstance(name, str) and SECRET_KEY.search(name) and 'value' in node:
+        if isinstance(name, str) and SECRET_KEY.search(name) and node.get('value'):
             node = dict(node, value='<REDACTED>')
         out = {}
         for k, v in node.items():
-            if k in IDENTITY_KEYS and isinstance(v, str) and v:
+            if k in IDENTITY_KEYS and isinstance(v, dict):
+                # ex. execution_org = {"id": ..., "name": ...} : identité de l'instance
+                out[k] = {kk: ('<REDACTED>' if isinstance(vv, str) and vv else vv) for kk, vv in v.items()}
+            elif k in IDENTITY_KEYS and isinstance(v, str) and v:
                 out[k] = '<REDACTED>'
             elif SECRET_KEY.search(k) and isinstance(v, str) and v:
                 out[k] = '<REDACTED>'
@@ -79,6 +83,17 @@ def main():
         sys.exit(__doc__)
     with open(sys.argv[1], encoding='utf-8') as f:
         data = json.load(f)
+    # L'URL du webhook est https://<shuffle>/api/v1/hooks/webhook_<id> où <id> est AUSSI l'identifiant
+    # du nœud déclencheur (triggers[].id, branches[].source_id...) : on remplace cet identifiant
+    # partout par un UUID fictif, de façon cohérente, pour que le workflow reste réimportable.
+    raw = json.dumps(data)
+    hook_ids = set(re.findall(r'webhook_([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})', raw))
+    for t in data.get('triggers', []) if isinstance(data, dict) else []:
+        if isinstance(t, dict) and str(t.get('trigger_type', '')).upper() == 'WEBHOOK' and t.get('id'):
+            hook_ids.add(t['id'])
+    for n, hid in enumerate(sorted(hook_ids), 1):
+        raw = raw.replace(hid, f'00000000-0000-4000-8000-{n:012d}')
+    data = json.loads(raw)
     clean = walk(data)
     json.dump(clean, sys.stdout, ensure_ascii=False, indent=2)
     sys.stdout.write('\n')

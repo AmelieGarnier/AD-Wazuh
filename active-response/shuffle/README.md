@@ -9,7 +9,7 @@ en moins de 5 min → case TheHive + observable IP + Discord). Conception, param
 | Fichier | Rôle |
 |---|---|
 | `sanitize-workflow.py` | Nettoie un export Shuffle avant publication |
-| `ad-correlation-reseau-endpoint.json` | Export **nettoyé** du workflow (à ajouter) |
+| `ad-correlation-reseau-endpoint.json` | Export **nettoyé** du workflow (version validée du 16/12/2026 : 8 nœuds, branche à 5 conditions) |
 
 ## Exporter puis nettoyer (secrets jamais publiés)
 
@@ -31,7 +31,9 @@ en moins de 5 min → case TheHive + observable IP + Discord). Conception, param
 
 ## Réimporter
 
-Shuffle → **Workflows** → **Import** → fichier nettoyé, puis renseigner à la main : la clé API
+Shuffle → **Workflows** → **Import** → fichier nettoyé. Le déclencheur porte un identifiant fictif
+(`00000000-0000-4000-8000-000000000001`) : démarrer le webhook (**Start**), ou le recréer, et relever sa
+nouvelle URL. Puis renseigner à la main : la clé API
 TheHive dans l'en-tête `Authorization` de `thehive_createcase` et `thehive_addobservable`, l'URL
 du webhook Discord dans `discord`, et reporter l'URL du nouveau webhook dans les deux blocs
 `<integration>` de Wazuh (`../ad-soar.conf`, section 3). Vérifier enfin la catégorie de cache
