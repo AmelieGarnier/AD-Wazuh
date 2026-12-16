@@ -48,6 +48,6 @@ Les objets de l'ancienne version qui ne sont plus utilisés (`AD Detection Lab -
 
 - **Un panneau reste vide** : vérifier la plage de temps et que le groupe `adlab` correspond bien
   à l'attribut `name` des `<group>` de `local_rules.xml`.
-- **Libellés de sévérité affichés « 0 to 7 »** au lieu de « Faible (0-6) » : la version installée
-  ignore les libellés d'intervalle ; les données restent justes. Les renommer dans l'éditeur de la
-  visualisation (agrégation *Range* → *Label*).
+- **Tranches de sévérité** : la chronologie et le donut utilisent une agrégation *Filters*
+  (une requête KQL par tranche : `rule.level < 7`, `7-11`, `12-14`, `>= 15`). L'agrégation *Range*
+  avec libellés n'est pas acceptée par toutes les versions (panneau en erreur).
