@@ -201,17 +201,32 @@
     <mitre><id>T1070.001</id></mitre>
   </rule>
 
-  <!-- 100190 - Ancrage lisible de l'alerte reseau Suricata "scan de ports" (signature Suricata
-       sid 9000001 "ET SCAN Portscan detected", cf. RUNBOOK 9.4). On ne cree PAS une detection de
-       plus : on NOMME l'evenement reseau avec un id stable, pour pouvoir le chainer en correlation
-       (100203) independamment de l'id de regle que le ruleset Suricata natif attribue. Source :
-       Suricata -> eve.json -> logcollector Wazuh (groupe "ids"). -->
+</group>
+
+<!-- ============ Réseau / IDS (Suricata) ============ -->
+<!-- Groupe propre : une alerte réseau ne doit pas porter les groupes sysmon/windows (filtres et
+     dashboards trompeurs). "adlab" est conservé : les dashboards du lab filtrent sur ce groupe.
+     PAS de groupe "ids" ici : 100190 utilise <if_group>ids</if_group> et deviendrait enfant
+     d'elle-même. On utilise donc des noms propres au lab, sans collision avec le ruleset natif. -->
+<group name="adlab,suricata_lab,network_scan,">
+
+  <!-- 100190 - Ancrage lisible de l'alerte reseau Suricata "scan de ports" : signatures custom
+       sid 9000001 "ET SCAN Portscan detected" (scan venu de l'exterieur, !$HOME_NET) et
+       sid 9000003 "LAB Internal Portscan detected" (scan interne -> interne), cf. RUNBOOK 9.4.
+       On ne cree PAS une detection de plus : on NOMME l'evenement reseau avec un id stable,
+       reutilisable en correlation. Source : Suricata -> eve.json -> logcollector Wazuh (groupe
+       "ids"). Dans une regle, le champ s'ecrit alert.signature (le prefixe data. n'existe que
+       dans le dashboard). -->
   <rule id="100190" level="6">
     <if_group>ids</if_group>
     <field name="alert.signature" type="pcre2">(?i)portscan</field>
     <description>Suricata: scan de ports vers le reseau interne (reconnaissance)</description>
     <mitre><id>T1046</id></mitre>
   </rule>
+
+</group>
+
+<group name="sysmon,windows,adlab,">
 
   <!-- ============ Corrélation (chaînes d'attaque) ============ -->
   <!-- Une alerte isolee vaut moins qu'une chaine. Ces regles composites relevent le niveau
@@ -251,7 +266,10 @@
        fenetre de temps, PAS sur une egalite d'IP source. La cle de jointure stricte est couteuse
        ici car l'IP de l'acteur ne porte pas le meme nom de champ des deux cotes (Suricata :
        data.src_ip / srcip ; 4624 Windows : data.win.eventdata.ipAddress). Suffisant sur un lab
-       mono-client ; en multi-hotes, normaliser l'IP cote Windows puis ajouter <same_srcip/>. -->
+       mono-client ; en multi-hotes, normaliser l'IP cote Windows puis ajouter <same_srcip/>.
+       RESULTAT (RUNBOOK 8.2) : la chaine ne se forme pas en live (deux agents, deux schemas).
+       Regle conservee pour reference ; la correlation est realisee et validee dans le SOAR
+       (Shuffle, jointure sur l'IP source) : active-response/soar-correlation-reseau-endpoint.md. -->
   <rule id="100203" level="13" timeframe="300">
     <if_sid>100160</if_sid>
     <if_matched_sid>100190</if_matched_sid>

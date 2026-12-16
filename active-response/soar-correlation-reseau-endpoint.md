@@ -103,6 +103,8 @@ résiduelle subsiste : le cache de Shuffle n'offre pas de lecture‑écriture at
 - **Source du faux positif** : `10.10.10.1` est l'hôte ; en affichant l'interface de Shuffle
   (`10.10.10.15:3001`), le navigateur ouvre une rafale de connexions que la signature `9000003`
   prend pour un balayage. Sans logon NTLM derrière, la porte ET l'écarte désormais.
+  Pour supprimer aussi ce bruit en amont, `9000003` est exclue pour cette seule IP dans
+  `suricata/threshold.config` (RUNBOOK §9.4, à valider en live).
 - **Doublons par course entre runs** : #287/#288 pour une seule paire (15/12, 12:30) → 3e condition
   `$exec.rule_id` equals `100160` + consommation des clés avant le case.
 - Côté Wazuh/Suricata (RUNBOOK §8.2, §9.4) : signature de scan **interne** `9000003` (la `9000001` est
@@ -124,3 +126,9 @@ Résultat : `100190` à 09:36:01 (Suricata, `10.10.10.100`), `100160` à 09:36:2
 `ipAddress=10.10.10.100`, `a.garnier`) → run du logon 09:36:27 : les 3 conditions vraies, clés
 consommées, **un seul** case (#289) avec l'IP en observable, un seul message Discord. Les scans isolés
 de 09:28:53 et 09:48:16 n'ouvrent aucun case.
+
+## 5. Export du workflow
+
+L'export JSON du workflow est versionné dans `active-response/shuffle/`, **après nettoyage** par
+`active-response/shuffle/sanitize-workflow.py` (voir le README du dossier) : l'identifiant de
+webhook, la clé API TheHive, l'URL Discord et les jetons du cache n'y figurent jamais.

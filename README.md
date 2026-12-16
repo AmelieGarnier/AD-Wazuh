@@ -187,7 +187,11 @@ AD-Wazuh/
 ├── active-response/              # Détection → réponse, branché sur la stack SOAR (§9-10)
 │   ├── disable-ad-user.ps1       # AR : désactive le compte incriminé sur le DC (DRY-RUN par défaut)
 │   ├── ad-soar.conf              # Blocs intégration Shuffle + Active Response
+│   ├── soar-correlation-reseau-endpoint.md # Corrélation scan Suricata ↔ logon NTLM dans Shuffle (validée)
+│   ├── shuffle/                  # Export du workflow (nettoyé) + sanitize-workflow.py
 │   └── README.md                 # Flux Wazuh→Shuffle→TheHive/Cortex + réponse identité
+├── suricata/
+│   └── threshold.config          # Exclusions Suricata assumées (suppress), commentées
 ├── scripts/
 │   ├── install-sysmon.ps1        # Install + config Sysmon
 │   ├── setup-dc.ps1              # Config DC idempotente (audit par GUID, svc_sql RC4)
