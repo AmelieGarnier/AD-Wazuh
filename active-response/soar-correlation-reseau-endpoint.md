@@ -26,6 +26,7 @@ Wazuh 100160 (ipAddress)     ─┴─webhook──► Shuffle  ad-correlation-r
    set_cache   recon_<IP>:<rule_id> = <rule_id>          (catégorie adcorr, TTL 300 s)
    get_net     recon_<IP>:100190      get_auth  recon_<IP>:100160
    branche si  get_net.value = 100190  ET  get_auth.value = 100160  ET  rule_id = 100160
+              ET  get_net.category = get_auth.category = adcorr
         └─► consommation des 2 clés (Set à "used") ─► TheHive (case + observable IP) ─► Discord
 ```
 
@@ -63,13 +64,13 @@ Dans ce lab, l'envoi en `https://…:3443` fonctionne (les runs arrivent bien av
 | **set_cache** (Shuffle Tools · Set cache value) | Category `adcorr` · Key `recon_<IP>:$exec.all_fields.rule.id` · Value `$exec.all_fields.rule.id` |
 | **get_net** (Get cache value) | Category `adcorr` · Key `recon_<IP>:100190` |
 | **get_auth** (Get cache value) | Category `adcorr` · Key `recon_<IP>:100160` |
-| **Branche** `get_auth → consume_net` | **Trois conditions sur la flèche** (clic sur la branche), toutes requises : `$get_net.value` equals `100190` · `$get_auth.value` equals `100160` · `$exec.rule_id` equals `100160` |
+| **Branche** `get_auth → consume_net` | **Cinq conditions sur la flèche** (clic sur la branche), toutes requises : `$get_net.value` equals `100190` · `$get_auth.value` equals `100160` · `$exec.rule_id` equals `100160` · `$get_net.category` equals `adcorr` · `$get_auth.category` equals `adcorr` |
 | **consume_net / consume_auth** (Set cache value) | Category `adcorr` · Key `recon_<IP>:100190` / `recon_<IP>:100160` · Value `used` (avant la création du case) |
 | **thehive_createcase** (HTTP POST, Advanced) | `http://10.10.10.15:9000/api/v1/case` · `Content-Type: application/json` · `Authorization: Bearer <clé API>` · titre `Recon reseau -> acces AD — <IP>`, sévérité 3, tags T1046/T1550.002 |
 | **thehive_addobservable** (HTTP POST, Advanced) | `…/api/v1/case/$thehive_createcase.body._id/observable` · `{"dataType":"ip","data":"<IP>"}` |
 | **discord** (HTTP POST, Advanced) | `Content-Type: application/json` · `{"content":"Correlation reseau-endpoint : scan + logon NTLM depuis <IP> (<5 min). Case TheHive cree."}` |
 
-Chaînage : `Webhook → set_cache → get_net → get_auth →(3 conditions)→ consume_net → consume_auth → thehive_createcase → thehive_addobservable → discord`.
+Chaînage : `Webhook → set_cache → get_net → get_auth →(5 conditions)→ consume_net → consume_auth → thehive_createcase → thehive_addobservable → discord`.
 Administration Shuffle : **TTL de 300 s** sur la catégorie `adcorr` (Datastore), pour borner la
 fenêtre et faire expirer la moitié d'une attaque isolée.
 
@@ -86,6 +87,13 @@ avant que l'un d'eux ait consommé les clés (#287/#288). Désormais seul le run
 chaîne, ce qui reprend le sens de `100203` (un logon qui suit un scan), et les clés passent à `used`
 dès la porte franchie, ce qui ramène la fenêtre de course de ~40 s à quelques secondes. Une fenêtre
 résiduelle subsiste : le cache de Shuffle n'offre pas de lecture‑écriture atomique.
+
+### Pourquoi vérifier aussi la **catégorie** lue
+`Get cache value` renvoie une clé de même nom prise dans **une autre catégorie** quand elle n'existe
+pas dans `adcorr` (constaté le 16/12 : clés des premiers tests en catégorie vide ou
+`attempted_information_leak`). Ces clés échappent au TTL de `adcorr` et ne se suppriment pas depuis
+l'interface. Les deux conditions `$get_net.category` = `adcorr` et `$get_auth.category` = `adcorr`
+les rendent inopérantes quelle que soit leur valeur, sans dépendre d'un nettoyage manuel.
 
 ## 3. Pièges rencontrés (et corrigés)
 
